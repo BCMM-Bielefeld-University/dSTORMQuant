@@ -13,7 +13,7 @@ dSTORMQuant is a comprehensive, modular Python tool for processing, filtering, d
 
 **Current release:** analysis is **2D (x–y) only**. If `z (nm)` (or another axial header) contains **non-zero** numeric values, load **aborts** that file—do not upload 3D localizations. If the z column is **empty, all missing, or all zero** (common 2D export placeholder), it is dropped with a warning and the 2D run continues. Full 3D support is planned for a future release.
 
-**CSV schema:** use the documented headers (rename exports into `data/input/` as needed). Required geometry/index columns are listed under `data.input.required_columns` in `config.yaml`; optional quality headers under `data.input.optional_quality_columns`. Missing **required** columns abort that file. If a **quality** column needed by an enabled filter is missing, that file is **stopped** and marked failed in `run_summary.txt`, with the missing column and the `filtering.<step>.use` key to change; the other files in the batch still run. Rename the column or set `use: false` for that filter.
+**CSV schema:** use the documented headers (rename exports into `data/input/` as needed). Required geometry/index columns are listed under `data.input.required_columns` in `config.yaml`, and optional quality headers under `data.input.optional_quality_columns`. Missing **required** columns abort that file. If a **quality** column needed by an enabled filter is missing, that file is **stopped** and marked failed in `run_summary.txt`, with the missing column and the `filtering.<step>.use` key to change. The other files in the batch still run. Rename the column or set `use: false` for that filter.
 
 ### Key Features
 
@@ -28,7 +28,7 @@ dSTORMQuant is a comprehensive, modular Python tool for processing, filtering, d
 
 ### Documentation
 
-- User guide and supplementary materials are in the [`docs/`](docs/) directory (PDF / DOCX; not a Sphinx site).
+- User guide and supplementary materials are in the [`docs/`](docs/) directory (PDF / DOCX, not a Sphinx site).
 - Contribution guide: [CONTRIBUTION.md](CONTRIBUTION.md)
 - Code of Conduct: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 - Third-party algorithms and adaptations: [ATTRIBUTION.md](ATTRIBUTION.md)
@@ -236,12 +236,12 @@ Download `examples.zip` and place the contents in `data/input/` and `data/metada
 | File                                                               | Put in           | Description                                                                                                                                                       |
 | ------------------------------------------------------------------ | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `AHA_24022_U2OS-WT_AST0126_AST0063-2_posXY1_channels_t0_posZ0.csv` | `data/input/`    | Dual-channel U2OS WT data (NimOS). Acquired by Anne Sophie Hammann, Biochemistry and Molecular Medicine, Medical School OWL, Bielefeld University.                |
-| `COS7_Tubulin_AF647_nstorm.csv`                                    | `data/input/`    | Single-channel COS7 tubulin ([dataset 233](https://nano-org.bham.ac.uk/upload/dataset/233/)). ThunderSTORM; Dr. Sandeep Shirgrill, University of Birmingham.      |
-| `Slp76_259722AM_Slp76_PLL_5min_Cell-2_detections_dc.csv`           | `data/input/`    | Single-channel Jurkat E6.1 Slp76 ([dataset 276](https://nano-org.bham.ac.uk/upload/dataset/276/)). ThunderSTORM; Dr. Sandeep Shirgrill, University of Birmingham. |
+| `COS7_Tubulin_AF647_nstorm.csv`                                    | `data/input/`    | Single-channel COS7 tubulin ([dataset 233](https://nano-org.bham.ac.uk/upload/dataset/233/)). ThunderSTORM, Dr. Sandeep Shirgrill, University of Birmingham.      |
+| `Slp76_259722AM_Slp76_PLL_5min_Cell-2_detections_dc.csv`           | `data/input/`    | Single-channel Jurkat E6.1 Slp76 ([dataset 276](https://nano-org.bham.ac.uk/upload/dataset/276/)). ThunderSTORM, Dr. Sandeep Shirgrill, University of Birmingham. |
 | `SMLM Data_Input.xlsx`                                           | `data/metadata/` | Metadata for all three experiments (`file_name`, channel indices, frame ranges).                                                                                  |
 
 
-The metadata sheet lists frame ranges and channel indices for each file. `AHA_24022` is dual-channel; **COS7** and **Slp76** are single-channel rows (second channel columns left empty).
+The metadata sheet lists frame ranges and channel indices for each file. `AHA_24022` is dual-channel, while **COS7** and **Slp76** are single-channel rows (second channel columns left empty).
 
 `examples.zip` layout:
 
@@ -327,7 +327,7 @@ Type this command and press Enter:
 dSTORMQuant
 ```
 
-Progress appears in the window; a detailed log is saved under `logs/`.
+Progress appears in the window, and a detailed log is saved under `logs/`.
 
 ### Expected output
 
@@ -348,7 +348,7 @@ Extract a ZIP to inspect its contents:
 
 The pipeline archives results into ZIP files and clears scratch data under `data/temp/` during processing.
 
-**2. Summary CSVs** directly in `data/output/` (one row per file; tables from a previous run are removed when a new run starts):
+**2. Summary CSVs** directly in `data/output/` (one row per file, and tables from a previous run are removed when a new run starts):
 
 
 | File                           | When created                                  |
@@ -372,13 +372,13 @@ All pipeline options are set in `config/config.yaml`. Here is a summary of the m
 ### **data**
 
 - `input.file_format`: Must be `csv`. CSV is the only supported user input format.
-- `input.required_columns`: Exact headers validated on **load** (default: `x (nm)`, `y (nm)`, `channelIndex`, `frameIndex`). Missing any of these **aborts that file**. Axial `z (nm)` with **non-zero** values **aborts** (3D not supported); an empty or all-zero z column is dropped with a warning. `channelName` is dropped if present.
+- `input.required_columns`: Exact headers validated on **load** (default: `x (nm)`, `y (nm)`, `channelIndex`, `frameIndex`). Missing any of these **aborts that file**. Axial `z (nm)` with **non-zero** values **aborts** (3D not supported). An empty or all-zero z column is dropped with a warning. `channelName` is dropped if present.
 - `input.optional_quality_columns`: Documented NimOS-style quality headers listed in `config.yaml` so you know which names to provide or rename to **before** a run (default: `background (photons/nm^2)`, `sigmaX (nm)`, `sigmaY (nm)`, `intensity (photons)`, `localization precision (nm)`, `p-value`). These are **not** required at load, but a missing column stops the file if its filter is enabled—see **filtering**. The p-value filter also accepts the alternate header `pvalue`.
 - After each run, **`filtering_report.json`** in `test_data/` lists which filter steps were applied or skipped.
-- `input.xlsx_filename`: Name of the metadata Excel file (placed in `data/metadata/`). The pipeline uses this to discover which input files to process; input CSV files should be in `data/input/`.
+- `input.xlsx_filename`: Name of the metadata Excel file (placed in `data/metadata/`). The pipeline uses this to discover which input files to process. Input CSV files should be in `data/input/`.
 - `input.required_metadata_columns`: Dict mapping role to metadata Excel column name. **Required keys:** `file_name`, `first_channel_index`, `first_ch_frame_last`, `second_channel_index`, `second_ch_frame_last`. Headers are matched after normalization (strip, lower case, single space). Single-channel rows: leave second channel index and/or last frame blank or `None`.
-- `input.optional_metadata_columns`: Optional dict (default `{}`). Allowed keys: `experiment_number`, `initials`, `tag`, `first_channel_label`, `second_channel_label` — each maps to an Excel header; those columns may be absent from the sheet.
-- `input.skip_frames`: Number of frames to skip at the start of each channel's frame range (default 200; set to 0 to use all frames).
+- `input.optional_metadata_columns`: Optional dict (default `{}`). Allowed keys: `experiment_number`, `initials`, `tag`, `first_channel_label`, `second_channel_label` — each maps to an Excel header, and those columns may be absent from the sheet.
+- `input.skip_frames`: Number of frames to skip at the start of each channel's frame range (default 200, set to 0 to use all frames).
 - **Examples**: Download `examples.zip` into `data/input/` and `data/metadata/` — see [§3 Demo](#3-demo).
 
 ### **channels**
@@ -387,15 +387,15 @@ All pipeline options are set in `config/config.yaml`. Here is a summary of the m
 
 ### **visualization**
 
-- `use_napari`: If `true` (default), the pipeline saves Napari-based point previews and cluster overview PNGs. If `false`, those outputs are **skipped** (useful for headless/cloud; histograms from `plot_metrics` still run).
+- `use_napari`: If `true` (default), the pipeline saves Napari-based point previews and cluster overview PNGs. If `false`, those outputs are **skipped** (useful for headless/cloud). Histograms from `plot_metrics` still run.
 
 ### **filtering**
 
 - Each of `sigma`, `intensity`, `localization_precision`, and `p_value` supports `use: true|false` to enable or disable that step (default `true` if omitted). With `use: false`, the step is skipped even when the matching measurement columns are present in the CSV.
-- If an **enabled** filter cannot run because measurement columns are missing after drift correction, that file is **stopped** and marked failed. The reason names the missing columns (CSV headers must match the documented names, e.g. `sigmaX (nm)`, `intensity (photons)`, `localization precision (nm)`, `p-value`) and the `filtering.<step>.use` key to change; **`filtering_report.json`** records `skipped_missing_columns` plus `expected_csv_columns`. The remaining files in the batch still run. Rename the columns, or set `use: false` for that filter (this applies to every input in the batch).
-- Exit codes from `dSTORMQuant` CLI: **0** = all files completed; **1** = at least one file failed (load, drift, missing quality columns for an enabled filter, etc.).
+- If an **enabled** filter cannot run because measurement columns are missing after drift correction, that file is **stopped** and marked failed. The reason names the missing columns (CSV headers must match the documented names, e.g. `sigmaX (nm)`, `intensity (photons)`, `localization precision (nm)`, `p-value`) and the `filtering.<step>.use` key to change. **`filtering_report.json`** records `skipped_missing_columns` plus `expected_csv_columns`. The remaining files in the batch still run. Rename the columns, or set `use: false` for that filter (this applies to every input in the batch).
+- Exit codes from `dSTORMQuant` CLI: **0** = all files completed, **1** = at least one file failed (load, drift, missing quality columns for an enabled filter, etc.).
 - After a batch finishes, **`data/output/run_summary.txt`** (human-readable) and **`run_summary.json`** list each input CSV: status, failure reason if any, duration, and which filters were applied / skipped.
-- `sigma.min_value` / `sigma.max_value`, `intensity.min_value`, `localization_precision.threshold_value`, `p_value.threshold_value`: thresholds read only from YAML. The input localization CSV supplies measurements (e.g. sigma, photons, precision); it does not carry separate filter-parameter columns.
+- `sigma.min_value` / `sigma.max_value`, `intensity.min_value`, `localization_precision.threshold_value`, `p_value.threshold_value`: thresholds read only from YAML. The input localization CSV supplies measurements (e.g. sigma, photons, precision). It does not carry separate filter-parameter columns.
 
 ### **drift_correction**
 
@@ -403,13 +403,13 @@ All pipeline options are set in `config/config.yaml`. Here is a summary of the m
 - `segmentation`: Number of segments for drift correction (e.g., `100`). The data is divided into this many segments for drift estimation.
 - `intersect_d_nm`: Intersection distance in nm for drift overlap calculation.
 - `roi_r_nm`: ROI radius in nm for drift estimation.
-- **aim_options**: Implementation choices that differ between the AIM code bases. The defaults reproduce the MATLAB AIM of Ma et al. (2024); see [ATTRIBUTION.md](ATTRIBUTION.md).
-  - `fft_peak_scale`: `"intersect_d"` (default; MATLAB AIM and Picasso ≥0.11.2) or `"search_diameter"` (Picasso 0.7.0–0.11.1; scale by `(2×roi_r)/box`).
-  - `exclude_self_round2`: `false` (default; MATLAB AIM and Picasso ≤0.11.1) or `true` (Picasso ≥0.11.2: exclude each segment from the reference during round 2).
-  - `drift_reference`: `"frame0"` (default; MATLAB AIM: zero the drift at the first frame) or `"mean"` (Picasso: mean-centre the drift curve).
+- **aim_options**: Implementation choices that differ between the AIM code bases. The defaults reproduce the MATLAB AIM of Ma et al. (2024). See [ATTRIBUTION.md](ATTRIBUTION.md).
+  - `fft_peak_scale`: `"intersect_d"` (default, MATLAB AIM and Picasso ≥0.11.2) or `"search_diameter"` (Picasso 0.7.0–0.11.1, scale by `(2×roi_r)/box`).
+  - `exclude_self_round2`: `false` (default, MATLAB AIM and Picasso ≤0.11.1) or `true` (Picasso ≥0.11.2: exclude each segment from the reference during round 2).
+  - `drift_reference`: `"frame0"` (default, MATLAB AIM: zero the drift at the first frame) or `"mean"` (Picasso: mean-centre the drift curve).
 - **drift_validation**: Detection and replacement of unrealistic drift values.
   - `use`: Set to `true` to enable drift validation.
-  - `max_segment_drift_nm`: Maximum allowed drift per segment in nm; values above this are replaced.
+  - `max_segment_drift_nm`: Maximum allowed drift per segment in nm. Values above this are replaced.
   - `n_previous_segments`: Number of previous valid segments to average when replacing outliers.
 - **sanity_checks**: Post-drift filters applied to localizations.
   - `filter_boundary`: Remove localizations with x≤0 or y≤0.
@@ -419,7 +419,7 @@ All pipeline options are set in `config/config.yaml`. Here is a summary of the m
 
 ### **lp_calculation**
 
-Optional Mortensen localization-precision recalculation. When `use` is `true`, LP is recomputed at each major stage (initial, after drift, after filtering, after temporal grouping, after cell detection) into `output_column`; any original LP column is left unchanged. When `use` is `false` (default), this step is a no-op.
+Optional Mortensen localization-precision recalculation. When `use` is `true`, LP is recomputed at each major stage (initial, after drift, after filtering, after temporal grouping, after cell detection) into `output_column`. Any original LP column is left unchanged. When `use` is `false` (default), this step is a no-op.
 
 - `use`: Enable/disable recalculation.
 - `method`: `"mle"` (Mortensen Eq. 5) or `"lsq"` (Eq. 6).
@@ -431,7 +431,7 @@ Optional Mortensen localization-precision recalculation. When `use` is `true`, L
 
 ### **temporal_grouping**
 
-- `use`: Set to `true` to run temporal grouping; `false` to skip (filtered data is passed through).
+- `use`: Set to `true` to run temporal grouping, or `false` to skip (filtered data is passed through).
 - `max_frame_gap`, `max_distance_nm`, `min_duration`, `max_duration`: temporal grouping parameters when `use` is true (defaults: `2`, `50`, `1`, `50`).
 
 ### **cell_detection**
@@ -439,12 +439,12 @@ Optional Mortensen localization-precision recalculation. When `use` is `true`, L
 - `use`: Set to `true` to enable cell detection.
 - `approach`: `"grid"` or `"vornoi"`.
 - `grid.grid_size`, `grid.high_density_threshold`: Grid-based cell detection parameters.
-- `vornoi.percentile`: Percentile used to clip extreme Voronoi areas before thresholding (default `99.0`; range 1.0–100.0).
+- `vornoi.percentile`: Percentile used to clip extreme Voronoi areas before thresholding (default `99.0`, range 1.0–100.0).
 
 ### **nearest_neighbor_analysis**
 
 - `use`: Set to `true` to run k-Nearest-Neighbor analysis (intra- and inter-channel distances).
-- `radius`, `k`, `algorithm`, `metric`: Radius (nm) for mean-within-radius; kNN parameters (defaults: `100`, `1`, `auto`, `euclidean`).
+- `radius`, `k`, `algorithm`, `metric`: Radius (nm) for mean-within-radius, and kNN parameters (defaults: `100`, `1`, `auto`, `euclidean`).
 
 ### **clustering**
 
@@ -460,7 +460,7 @@ Optional Mortensen localization-precision recalculation. When `use` is `true`, L
 
 - `use`: Enable colocalization analysis.
 - `cbc.radius`, `cbc.n_steps`: Coordinate-Based Colocalization parameters (defaults: `100`, `10`).
-- `re.size_threshold`, `re.max_dist_log10`, `re.step_size_log10`: Relative enrichment (RE; Ejdrup et al. 2022) parameters (defaults: `99.5`, `3.0`, `0.1`). Each channel is used once as the reference (Voronoi-tessellated) and once as the primary (counted in the reference regions). Outputs are `RE_per_region.csv` and `RE_binned_<primary>_in_<reference>_regions.csv`; summary statistics include regions with zero primary localizations.
+- `re.size_threshold`, `re.max_dist_log10`, `re.step_size_log10`: Relative enrichment (RE, Ejdrup et al. 2022) parameters (defaults: `99.5`, `3.0`, `0.1`). Each channel is used once as the reference (Voronoi-tessellated) and once as the primary (counted in the reference regions). Outputs are `RE_per_region.csv` and `RE_binned_<primary>_in_<reference>_regions.csv`. Summary statistics include regions with zero primary localizations.
 
 > **Tip:** Each section in `config.yaml` is documented with comments. Adjust values as needed for your experiment.
 

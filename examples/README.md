@@ -5,8 +5,8 @@ Bundled localization CSVs and one metadata workbook for pipeline demos and heade
 | File | Description |
 | ---- | ----------- |
 | `AHA_24022_U2OS-WT_AST0126_AST0063-2_posXY1_channels_t0_posZ0.csv` | Dual-channel U2OS WT data (NimOS). Acquired by Anne Sophie Hammann, Biochemistry and Molecular Medicine, Medical School OWL, Bielefeld University. |
-| `COS7_Tubulin_AF647_nstorm.csv` | Single-channel COS7 tubulin ([dataset 233](https://nano-org.bham.ac.uk/upload/dataset/233/)). ThunderSTORM; Dr. Sandeep Shirgrill, University of Birmingham. |
-| `Slp76_259722AM_Slp76_PLL_5min_Cell-2_detections_dc.csv` | Single-channel Jurkat E6.1 Slp76 ([dataset 276](https://nano-org.bham.ac.uk/upload/dataset/276/)). ThunderSTORM; Dr. Sandeep Shirgrill, University of Birmingham. |
+| `COS7_Tubulin_AF647_nstorm.csv` | Single-channel COS7 tubulin ([dataset 233](https://nano-org.bham.ac.uk/upload/dataset/233/)). ThunderSTORM, Dr. Sandeep Shirgrill, University of Birmingham. |
+| `Slp76_259722AM_Slp76_PLL_5min_Cell-2_detections_dc.csv` | Single-channel Jurkat E6.1 Slp76 ([dataset 276](https://nano-org.bham.ac.uk/upload/dataset/276/)). ThunderSTORM, Dr. Sandeep Shirgrill, University of Birmingham. |
 | `SMLM Data_Input.xlsx` | Metadata for all three experiments (`file_name`, channel indices, frame ranges). |
 
 See the main [README](../README.md#3-demo) for copy-and-run instructions.

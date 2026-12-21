@@ -142,7 +142,7 @@ Build artifacts go under `build/` (gitignored).
 
 ### Input / output CSV
 
-**Input:** header row with `x`, `y` (and `z` for 3D); other columns are preserved.
+**Input:** header row with `x`, `y` (and `z` for 3D). Other columns are preserved.
 
 **Output:** same columns plus `cluster` (`-1` = noise, `0+` = cluster id).
 
@@ -217,7 +217,7 @@ FINDER is one clustering method alongside DBSCAN and HDBSCAN in `src/dSTORMQuant
 | Issue                               | Action                                                                               |
 | ----------------------------------- | ------------------------------------------------------------------------------------ |
 | CMake / compiler errors             | Install C++20 toolchain and CMake 3.15+                                              |
-| `pip install -e .` fails on Windows | Install MSVC build tools; ensure `pybind11` is installed; use `--no-build-isolation` |
+| `pip install -e .` fails on Windows | Install MSVC build tools, ensure `pybind11` is installed, and use `--no-build-isolation` |
 | Import error in Python pipeline     | Rebuild: `cd finder_cpp && pip install -e . --no-build-isolation --force-reinstall`  |
 | CLI not found                       | Run from `build/` or add `build` to `PATH`                                           |
 
@@ -244,7 +244,7 @@ FINDER is one clustering method alongside DBSCAN and HDBSCAN in `src/dSTORMQuant
 ## License
 
 - `**finder_cpp/` (this module):** [MIT License](LICENSE), matching the [original Python FINDER](https://github.com/NoldAndreas/FINDER) (Copyright © 2021 Andreas Nold). The C++ port is Copyright © 2026 Biochemistry and Molecular Medicine - Medical School OWL - Bielefeld University. Full license text: [LICENSE](LICENSE).
-- **dSTORMQuant pipeline (repository root):** [GPL-3.0](../LICENSE). When you use `finder_cpp` as part of that package, the combined distribution is GPL-3.0; the MIT notice for FINDER-derived code must still be retained (see [THIRD-PARTY LICENSE.txt](../THRID-PARTY%20LICENSE.txt) §17).
+- **dSTORMQuant pipeline (repository root):** [GPL-3.0](../LICENSE). When you use `finder_cpp` as part of that package, the combined distribution is GPL-3.0. The MIT notice for FINDER-derived code must still be retained (see [THIRD-PARTY LICENSE.txt](../THRID-PARTY%20LICENSE.txt) §17).
 
 ## Authors
 

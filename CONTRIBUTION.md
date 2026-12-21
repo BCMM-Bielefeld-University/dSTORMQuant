@@ -208,11 +208,11 @@ pytest tests/test_config.py -q
 
 | Layer                                                                | Status                                                     |
 | -------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Unit tests (config, filtering, temporal grouping, NN helpers, utils) | Present under `tests/`; run in CI                          |
+| Unit tests (config, filtering, temporal grouping, NN helpers, utils) | Present under `tests/` and run in CI                       |
 | Lint / smoke / package build                                         | Present in CI                                              |
 | Full end-to-end pipeline on demo CSVs                                | Manual (see README demo)                                   |
 | Napari / GUI visualization                                           | Not in default CI                                          |
-| FINDER numerical regression                                          | Package wheel build in CI; dedicated numeric suite planned |
+| FINDER numerical regression                                          | Package wheel build in CI, dedicated numeric suite planned |
 
 
 ### Data and outputs
@@ -267,7 +267,7 @@ Future goals:
 - Expand automated unit and integration tests
 - Extending input parsing to additional SMLM software export formats (e.g. ThunderSTORM or NimOS column layouts) based on user needs
 - Adding further analysis methods for individual pipeline stages (e.g., clustering and drift correction)
-- Full 3D localization support (current release is 2D-only; non-zero axial values abort load; empty/all-zero z is dropped)
+- Full 3D localization support (current release is 2D-only: non-zero axial values abort load, and empty/all-zero z is dropped)
 - Numerical validation of adapted/ported algorithms against upstream implementations (see ATTRIBUTION.md)
 
 Bug reports, feature requests, and pull requests via GitHub are the preferred
@@ -296,7 +296,7 @@ This project is released under the [GNU General Public License v3.0](LICENSE).
 By contributing, you agree that your contributions will be licensed under the
 same terms.
 
-Parts of the FINDER C++ components may carry additional notices; see
+Parts of the FINDER C++ components may carry additional notices. See
 `finder_cpp/` and [THRID-PARTY LICENSE.txt](THRID-PARTY%20LICENSE.txt) when
 modifying third-party code.
 

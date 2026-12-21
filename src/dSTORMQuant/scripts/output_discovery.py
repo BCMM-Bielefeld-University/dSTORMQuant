@@ -47,7 +47,7 @@ def _win_long_path(path: Path) -> str:
 
 
 def _mkdir(path: Path) -> None:
-    """Create ``path`` (and parents), supporting long paths on Windows."""
+    """Create 'path' (and parents), supporting long paths on Windows."""
     os.makedirs(_win_long_path(path), exist_ok=True)
 
 
@@ -90,11 +90,11 @@ def ensure_output_folders_from_archives(
     """Ensure post-analysis folder outputs exist by auto-extracting ZIP archives.
 
     Args:
-        output_base_dir: Root directory containing ``*.zip`` exports and folders.
-        logger: Optional logger implementing :class:`_LoggerLike`.
+        output_base_dir: Root directory containing '*.zip' exports and folders.
+        logger: Optional logger implementing '_LoggerLike'.
 
     Returns:
-        List of output folder paths that contain a non-empty ``test_data``
+        List of output folder paths that contain a non-empty 'test_data'
         subdirectory, sorted by modification time (newest first).
     """
     if not output_base_dir.exists():
@@ -136,13 +136,13 @@ def list_output_folders(
     *,
     order: Literal["newest_first", "name"] = "newest_first",
 ) -> list[Path]:
-    """List analysis directories that already contain non-empty ``test_data``.
+    """List analysis directories that already contain non-empty 'test_data'.
 
     This helper never extracts archives; it only inspects existing folders.
 
     Args:
         output_base_dir: Root directory containing per-experiment output folders.
-        order: ``"newest_first"`` sorts by mtime descending; ``"name"`` sorts
+        order: '"newest_first"' sorts by mtime descending; '"name"' sorts
             alphabetically by folder name.
 
     Returns:
@@ -168,10 +168,10 @@ def list_output_folders(
 
 def discover_experiment_basename_from_output(output_base_dir: Path) -> str | None:
     """
-    Infer experiment base name (metadata / pipeline stem) from exported ``test_data`` files.
+    Infer experiment base name (metadata / pipeline stem) from exported 'test_data' files.
 
     Uses the first output folder when sorted **alphabetically** by folder name, then the
-    first matching file in that folder: ``*_initial.csv``, else ``*_after_clustering.csv``
+    first matching file in that folder: '*_initial.csv', else '*_after_clustering.csv'
     (each group sorted alphabetically by filename).
     """
     output_dirs = list_output_folders(output_base_dir, order="name")

@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 # Required keys for required_metadata_columns dict (order does not matter)
 REQUIRED_METADATA_KEYS = frozenset(
@@ -35,7 +35,13 @@ DEFAULT_OPTIONAL_QUALITY_COLUMNS: list[str] = [
 ]
 
 
-class InputDataConfig(BaseModel):
+class StrictModel(BaseModel):
+    """Base model that rejects unknown keys in every config section."""
+
+    model_config = ConfigDict(extra="forbid", validate_assignment=True)
+
+
+class InputDataConfig(StrictModel):
     """Input data configuration."""
 
     file_format: Literal["csv"] = Field(
@@ -47,14 +53,16 @@ class InputDataConfig(BaseModel):
         description=(
             "Exact localization CSV headers required at load (default: x (nm), "
             "y (nm), channelIndex, frameIndex). Missing any aborts that file. "
-            "Quality columns are optional; missing ones skip the matching filter."
+            "Quality columns are needed only by enabled filters; a missing one stops "
+            "the file unless that filter is disabled (use: false)."
         ),
     )
     optional_quality_columns: list[str] = Field(
         default_factory=lambda: list(DEFAULT_OPTIONAL_QUALITY_COLUMNS),
         description=(
             "Documented optional quality CSV headers (NimOS-style). Not required "
-            "at load; missing columns skip the matching filter. Listed so users "
+            "at load; a missing column stops the file if its filter is enabled "
+            "(disable it with use: false). Listed so users "
             "know which names to provide or rename to before a run."
         ),
     )
@@ -87,7 +95,7 @@ class InputDataConfig(BaseModel):
 
         Args:
             cls: Validator class (unused).
-            v: ``required_columns`` value from the model.
+            v: 'required_columns' value from the model.
 
         Returns:
             Validated list of column names.
@@ -108,7 +116,7 @@ class InputDataConfig(BaseModel):
 
         Args:
             cls: Validator class (unused).
-            v: ``optional_quality_columns`` value from the model.
+            v: 'optional_quality_columns' value from the model.
 
         Returns:
             Validated list of column names.
@@ -131,13 +139,13 @@ class InputDataConfig(BaseModel):
 
         Args:
             cls: Validator class (unused).
-            v: ``required_metadata_columns`` dict from the model.
+            v: 'required_metadata_columns' dict from the model.
 
         Returns:
             Validated metadata column mapping.
 
         Raises:
-            ValueError: If keys differ from ``REQUIRED_METADATA_KEYS`` or values
+            ValueError: If keys differ from 'REQUIRED_METADATA_KEYS' or values
                 are not non-empty strings.
         """
         if not isinstance(v, dict):
@@ -167,7 +175,7 @@ class InputDataConfig(BaseModel):
 
         Args:
             cls: Validator class (unused).
-            v: ``optional_metadata_columns`` dict from the model.
+            v: 'optional_metadata_columns' dict from the model.
 
         Returns:
             Validated optional metadata column mapping.
@@ -191,13 +199,13 @@ class InputDataConfig(BaseModel):
         return v
 
 
-class DataConfig(BaseModel):
+class DataConfig(StrictModel):
     """Data input/output configuration."""
 
     input: InputDataConfig
 
 
-class ChannelConfig(BaseModel):
+class ChannelConfig(StrictModel):
     """Individual channel configuration."""
 
     color: str = Field(..., min_length=1, description="Hex color code for the channel")
@@ -205,7 +213,7 @@ class ChannelConfig(BaseModel):
     @field_validator("color")
     @classmethod
     def validate_color(cls, v):
-        """Validate channel color is a ``#RRGGBB`` hex string.
+        """Validate channel color is a '#RRGGBB' hex string.
 
         Args:
             cls: Validator class (unused).
@@ -224,14 +232,14 @@ class ChannelConfig(BaseModel):
         return v
 
 
-class ChannelsConfig(BaseModel):
+class ChannelsConfig(StrictModel):
     """Channels configuration."""
 
     Ch1: ChannelConfig
     Ch2: ChannelConfig
 
 
-class IntensityFilterConfig(BaseModel):
+class IntensityFilterConfig(StrictModel):
     """Intensity filtering parameters (minimum photon count)."""
 
     use: bool = Field(default=True, description="Enable/disable intensity filter")
@@ -240,7 +248,7 @@ class IntensityFilterConfig(BaseModel):
     )
 
 
-class LocalizationPrecisionFilter(BaseModel):
+class LocalizationPrecisionFilter(StrictModel):
     """Localization precision filtering parameters."""
 
     use: bool = Field(
@@ -251,14 +259,14 @@ class LocalizationPrecisionFilter(BaseModel):
     )
 
 
-class PValueFilter(BaseModel):
+class PValueFilter(StrictModel):
     """P-value filtering parameters."""
 
     use: bool = Field(default=True, description="Enable/disable p-value filter")
     threshold_value: float = Field(..., gt=0, le=1, description="Maximum p-value")
 
 
-class SigmaFilter(BaseModel):
+class SigmaFilter(StrictModel):
     """Sigma filtering parameters."""
 
     use: bool = Field(default=True, description="Enable/disable sigma filter")
@@ -268,18 +276,18 @@ class SigmaFilter(BaseModel):
     @field_validator("max_value")
     @classmethod
     def max_greater_than_min(cls, v, info):
-        """Ensure ``max_value`` is greater than ``min_value``.
+        """Ensure 'max_value' is greater than 'min_value'.
 
         Args:
             cls: Validator class (unused).
-            v: ``max_value`` from the model.
+            v: 'max_value' from the model.
             info: Pydantic validation context with sibling field values.
 
         Returns:
-            Validated ``max_value``.
+            Validated 'max_value'.
 
         Raises:
-            ValueError: If ``max_value <= min_value``.
+            ValueError: If 'max_value <= min_value'.
         """
         if "min_value" in info.data and v <= info.data["min_value"]:
             raise ValueError(
@@ -288,7 +296,7 @@ class SigmaFilter(BaseModel):
         return v
 
 
-class FilteringConfig(BaseModel):
+class FilteringConfig(StrictModel):
     """Filtering parameters configuration."""
 
     intensity: IntensityFilterConfig
@@ -297,7 +305,7 @@ class FilteringConfig(BaseModel):
     sigma: SigmaFilter
 
 
-class DriftValidationConfig(BaseModel):
+class DriftValidationConfig(StrictModel):
     """Drift validation parameters."""
 
     use: bool = Field(..., description="Enable drift validation")
@@ -311,7 +319,7 @@ class DriftValidationConfig(BaseModel):
     )
 
 
-class SanityChecksConfig(BaseModel):
+class SanityChecksConfig(StrictModel):
     """Sanity check parameters after drift correction."""
     # This option is no longer provided in config files; keep default True in code
     remove_invalid_values: bool = Field(
@@ -321,38 +329,40 @@ class SanityChecksConfig(BaseModel):
     filter_parameters: bool = Field(..., description="Remove sx<=0, sy<=0, or lp<=0")
 
 
-class AimOptionsConfig(BaseModel):
-    """AIM implementation options.
+class AimOptionsConfig(StrictModel):
+    """AIM implementation options; each value reproduces an upstream code base.
 
-    Defaults retain the current dSTORMQuant behaviour.
+    MATLAB AIM: Ma et al. 2024, Zenodo record 11206225. Picasso: picasso.aim.
+    The defaults reproduce the MATLAB AIM.
     """
 
     fft_peak_scale: Literal["search_diameter", "intersect_d"] = Field(
-        default="search_diameter",
+        default="intersect_d",
         description=(
             "Mapping of FFT peak bins to camera pixels: "
-            "'search_diameter' or "
-            "'intersect_d'"
+            "'intersect_d' (MATLAB AIM, Picasso >= 0.11.2) or "
+            "'search_diameter' (Picasso 0.7.0-0.11.1)"
         ),
     )
     exclude_self_round2: bool = Field(
         default=False,
         description=(
             "If true, exclude each segment from the reference during AIM "
-            "round 2. If false, retain the full reference "
+            "round 2 (Picasso >= 0.11.2). If false, retain the full reference "
+            "(MATLAB AIM, Picasso <= 0.11.1)"
         ),
     )
     drift_reference: Literal["frame0", "mean"] = Field(
         default="frame0",
         description=(
             "Anchoring of the combined drift curve: "
-            "'frame0' zeros drift at the first frame; "
-            "'mean' mean-centres the curve"
+            "'frame0' zeros drift at the first frame (MATLAB AIM); "
+            "'mean' mean-centres the curve (Picasso)"
         ),
     )
 
 
-class DriftCorrectionConfig(BaseModel):
+class DriftCorrectionConfig(StrictModel):
     """Drift correction parameters."""
 
     pixel_size: int = Field(..., gt=0, description="Pixel size in nm")
@@ -374,7 +384,7 @@ class DriftCorrectionConfig(BaseModel):
     sanity_checks: SanityChecksConfig = Field(..., description="Sanity check filters")
 
 
-class LPColumnMapping(BaseModel):
+class LPColumnMapping(StrictModel):
     """Exact CSV headers used as inputs to Mortensen LP recalculation."""
 
     intensity: str = Field(
@@ -406,7 +416,7 @@ class LPColumnMapping(BaseModel):
     )
 
 
-class LPCalculationConfig(BaseModel):
+class LPCalculationConfig(StrictModel):
     """Optional Mortensen localization-precision recalculation."""
 
     use: bool = Field(
@@ -444,7 +454,7 @@ class LPCalculationConfig(BaseModel):
     )
 
 
-class TemporalGroupingConfig(BaseModel):
+class TemporalGroupingConfig(StrictModel):
     """Temporal grouping configuration."""
 
     use: bool = Field(..., description="Enable/disable temporal grouping")
@@ -456,18 +466,18 @@ class TemporalGroupingConfig(BaseModel):
     @field_validator("max_duration")
     @classmethod
     def max_duration_ge_min_duration(cls, v, info):
-        """Ensure ``max_duration`` is not less than ``min_duration``.
+        """Ensure 'max_duration' is not less than 'min_duration'.
 
         Args:
             cls: Validator class (unused).
-            v: ``max_duration`` from the model.
+            v: 'max_duration' from the model.
             info: Pydantic validation context with sibling field values.
 
         Returns:
-            Validated ``max_duration``.
+            Validated 'max_duration'.
 
         Raises:
-            ValueError: If ``max_duration < min_duration``.
+            ValueError: If 'max_duration < min_duration'.
         """
         if "min_duration" in info.data and v < info.data["min_duration"]:
             raise ValueError(
@@ -476,20 +486,20 @@ class TemporalGroupingConfig(BaseModel):
         return v
 
 
-class GridCellDetection(BaseModel):
+class GridCellDetection(StrictModel):
     """Grid-based cell detection parameters."""
 
     grid_size: int = Field(..., gt=0, description="Grid size for cell detection")
     high_density_threshold: int = Field(..., ge=1, description="High density threshold")
 
 
-class VornoiCellDetection(BaseModel):
+class VornoiCellDetection(StrictModel):
     """Voronoi cell detection parameters."""
 
     percentile: float = Field(..., ge=1, le=100, description="Percentile for clipping")
 
 
-class CellDetectionConfig(BaseModel):
+class CellDetectionConfig(StrictModel):
     """Cell detection configuration."""
 
     use: bool = Field(..., description="Enable/disable cell detection")
@@ -500,7 +510,7 @@ class CellDetectionConfig(BaseModel):
     vornoi: VornoiCellDetection
 
 
-class NearestNeighborConfig(BaseModel):
+class NearestNeighborConfig(StrictModel):
     """Nearest neighbor analysis configuration (kNN only)."""
 
     use: bool = Field(..., description="Enable/disable nearest neighbor analysis")
@@ -514,21 +524,21 @@ class NearestNeighborConfig(BaseModel):
     metric: str = Field(..., description="Distance metric")
 
 
-class DBSCANParams(BaseModel):
+class DBSCANParams(StrictModel):
     """DBSCAN clustering parameters."""
 
     eps: float = Field(..., gt=0, description="Maximum distance between samples (nm)")
     min_samples: int = Field(..., ge=1, description="Minimum samples for core point")
 
 
-class HDBSCANParams(BaseModel):
+class HDBSCANParams(StrictModel):
     """HDBSCAN clustering parameters."""
 
     min_cluster_size: int = Field(..., ge=2, description="Minimum cluster size")
     min_samples: int = Field(..., ge=1, description="Minimum samples for core point")
 
 
-class FinderParams(BaseModel):
+class FinderParams(StrictModel):
     """FINDER clustering parameters (unbiased parameter selection)."""
 
     threshold: int = Field(
@@ -545,7 +555,7 @@ class FinderParams(BaseModel):
     decay: float = Field(0.5, ge=0, le=1, description="Decay for parameter selection")
 
 
-class ChannelClusteringConfig(BaseModel):
+class ChannelClusteringConfig(StrictModel):
     """Per-channel clustering configuration."""
 
     use: bool = Field(
@@ -563,7 +573,7 @@ class ChannelClusteringConfig(BaseModel):
     )
 
 
-class ClusteringConfig(BaseModel):
+class ClusteringConfig(StrictModel):
     """Clustering configuration."""
 
     use: bool = Field(..., description="Enable/disable clustering")
@@ -572,21 +582,44 @@ class ClusteringConfig(BaseModel):
     ch2: ChannelClusteringConfig
 
 
-class CBCParams(BaseModel):
+class CBCParams(StrictModel):
     """Coordinate-Based Colocalization parameters."""
 
     radius: float = Field(..., gt=0, description="Radius for CBC calculation (nm)")
     n_steps: int = Field(..., ge=1, description="Number of steps for CBC computation")
 
 
-class ColocalizationConfig(BaseModel):
+class REParams(StrictModel):
+    """Relative enrichment parameters (Ejdrup et al. 2022 workflow)."""
+
+    size_threshold: float = Field(
+        99.5,
+        gt=0,
+        le=100,
+        description=(
+            "Percentile of reference Voronoi region areas; regions below it give "
+            "the total area for the expected density (upstream bin_RE default 99.5)"
+        ),
+    )
+    max_dist_log10: float = Field(
+        3.0, gt=0, description="Upper log10 edge (nm) of first-order-distance bins"
+    )
+    step_size_log10: float = Field(
+        0.1, gt=0, description="Log10 width of first-order-distance bins"
+    )
+
+
+class ColocalizationConfig(StrictModel):
     """Colocalization analysis configuration."""
 
     use: bool = Field(..., description="Enable/disable colocalization analysis")
     cbc: CBCParams
+    re: REParams = Field(
+        default_factory=REParams, description="Relative enrichment parameters"
+    )
 
 
-class VisualizationConfig(BaseModel):
+class VisualizationConfig(StrictModel):
     """Pipeline visualization (Napari screenshots on/off)."""
 
     use_napari: bool = Field(
@@ -598,7 +631,7 @@ class VisualizationConfig(BaseModel):
     )
 
 
-class SMLMConfig(BaseModel):
+class SMLMConfig(StrictModel):
     """Main dSTORMQuant pipeline configuration."""
 
     data: DataConfig
@@ -619,8 +652,3 @@ class SMLMConfig(BaseModel):
         description="Napari screenshot toggles",
     )
 
-    class Config:
-        """Pydantic configuration."""
-
-        validate_assignment = True
-        extra = "forbid"  # Forbid extra fields not defined in model

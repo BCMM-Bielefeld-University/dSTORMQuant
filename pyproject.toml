@@ -46,6 +46,7 @@ dependencies = [
     "pydantic>=2.12.3",
     "pyqt6>=5.15.11",
     "pyyaml>=6.0",
+    "scikit-image>=0.25.2",
     "scikit-learn>=1.7.1",
     "scipy>=1.15.3",
     "seaborn>=0.13.0",

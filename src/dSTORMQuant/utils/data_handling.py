@@ -75,7 +75,7 @@ def axial_column_has_numeric_values(series: pd.Series) -> bool:
     """Return True if the series has any finite non-zero values (true 3D data).
 
     Missing values and zeros are treated as a 2D placeholder (common in NimOS
-    and other exporters that always write a ``z`` column filled with 0).
+    and other exporters that always write a 'z' column filled with 0).
     """
     numeric = pd.to_numeric(series, errors="coerce")
     # NaN / missing → 0 so empty and all-zero columns count as 2D placeholders.
@@ -111,10 +111,10 @@ def finalize_loaded_dataframe(
     """Handle axial / unused columns for the 2D release.
 
     - Axial column with **non-zero** numeric values → raise
-      ``AxialDataNotSupportedError`` (3D data is not supported).
+      'AxialDataNotSupportedError' (3D data is not supported).
     - Axial column **empty / all missing / all zero** → warn, drop, continue
       (zeros are treated as a 2D export placeholder).
-    - ``channelName`` is dropped when present.
+    - 'channelName' is dropped when present.
     """
     axial_cols = find_axial_columns(df.columns)
     if axial_cols:
@@ -147,7 +147,7 @@ def load_data(file_path: str | Path) -> pd.DataFrame:
     Load localization data from a CSV file and return a pandas DataFrame.
 
     The current release analyzes data in 2D. Axial columns with non-zero values
-    raise ``AxialDataNotSupportedError``. Empty or all-zero axial columns are
+    raise 'AxialDataNotSupportedError'. Empty or all-zero axial columns are
     dropped (common 2D export placeholder).
 
     Parameters
@@ -184,12 +184,13 @@ def save_df_to_csv(
     index : bool, optional
         Whether to write row names (index). Default is False.
     *args
-        Additional positional arguments for `pd.DataFrame.to_csv`.
+        Additional positional arguments for 'pd.DataFrame.to_csv'.
     **kwargs
-        Additional keyword arguments for `pd.DataFrame.to_csv`.
+        Additional keyword arguments for 'pd.DataFrame.to_csv'.
     """
     try:
         df.to_csv(filename, index=index, *args, **kwargs)
         logger.info(f"DataFrame saved successfully to {filename}")
     except Exception as e:
-        logger.error(f"Failed to save DataFrame: {e}")
+        logger.error(f"Failed to save DataFrame to {filename}: {e}")
+        raise

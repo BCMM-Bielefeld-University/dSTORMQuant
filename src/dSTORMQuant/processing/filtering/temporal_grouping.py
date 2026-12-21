@@ -29,23 +29,23 @@ def spatiotemporal_grouping(
 ) -> pd.DataFrame:
     """Group localizations into spatiotemporal tracks and aggregate per track.
 
-    Neighboring points within ``max_distance_nm`` and ``max_frame_gap`` frames are
+    Neighboring points within 'max_distance_nm' and 'max_frame_gap' frames are
     merged; each group is summarized by mean position, frame span, and optional
     photophysical columns when present.
 
     Args:
-        df: Localization table with columns ``x``, ``y``, and ``frame``.
+        df: Localization table with columns 'x', 'y', and 'frame'.
         max_frame_gap: Maximum absolute frame difference to link two points.
         max_distance_nm: Spatial linking radius in nanometers.
-        channel_index: Channel index stored on each output row, or ``None``.
+        channel_index: Channel index stored on each output row, or 'None'.
         preserve_columns: Extra numeric columns to aggregate (e.g. LP config
             headers carried through drift).
 
     Returns:
-        One row per track with columns ``x``, ``y``, ``track_ID``, ``n_locs``,
-        ``first_frame``, ``last_frame``, ``duration``, ``channelIndex``, and any
-        aggregated optional columns (``lp``, ``photons``, ``bg``, ``sx``, ``sy``,
-        ``pvalue``, plus ``preserve_columns``) that were valid in the input.
+        One row per track with columns 'x', 'y', 'track_ID', 'n_locs',
+        'first_frame', 'last_frame', 'duration', 'channelIndex', and any
+        aggregated optional columns ('lp', 'photons', 'bg', 'sx', 'sy',
+        'pvalue', plus 'preserve_columns') that were valid in the input.
     """
     df = df.dropna(subset=["x", "y", "frame"]).copy()
     df.sort_values(by="frame", inplace=True)
@@ -120,15 +120,15 @@ def spatiotemporal_grouping(
 def duration_filtering(
     grouped_df: pd.DataFrame, min_duration: int = 2, max_duration: int | None = 50
 ) -> pd.DataFrame:
-    """Keep tracks whose ``duration`` lies within the configured frame range.
+    """Keep tracks whose 'duration' lies within the configured frame range.
 
     Args:
-        grouped_df: Output of :func:`spatiotemporal_grouping` with a ``duration`` column.
+        grouped_df: Output of 'spatiotemporal_grouping' with a 'duration' column.
         min_duration: Minimum inclusive track length in frames.
-        max_duration: Maximum inclusive track length, or ``None`` for no upper bound.
+        max_duration: Maximum inclusive track length, or 'None' for no upper bound.
 
     Returns:
-        Filtered copy of ``grouped_df``.
+        Filtered copy of 'grouped_df'.
     """
     df = grouped_df.copy()
     if max_duration is not None:
@@ -144,13 +144,13 @@ def run_spatiotemporal_grouping(
     max_distance_nm: float = 60,
     preserve_columns: list[str] | tuple[str, ...] | None = None,
 ) -> pd.DataFrame:
-    """Apply :func:`spatiotemporal_grouping` to one channel's localizations.
+    """Apply 'spatiotemporal_grouping' to one channel's localizations.
 
     Args:
-        channel_tuple: ``(channel_index, localization_dataframe)`` pair.
-        max_frame_gap: Passed to :func:`spatiotemporal_grouping`.
-        max_distance_nm: Passed to :func:`spatiotemporal_grouping`.
-        preserve_columns: Passed to :func:`spatiotemporal_grouping`.
+        channel_tuple: '(channel_index, localization_dataframe)' pair.
+        max_frame_gap: Passed to 'spatiotemporal_grouping'.
+        max_distance_nm: Passed to 'spatiotemporal_grouping'.
+        preserve_columns: Passed to 'spatiotemporal_grouping'.
 
     Returns:
         Grouped track dataframe for the channel.

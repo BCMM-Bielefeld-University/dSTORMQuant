@@ -16,7 +16,7 @@ data:
       - "channelIndex"
       - "frameIndex"
     # Optional quality headers (NimOS-style).
-    # Missing ones skip the matching filter (see filtering.* and filtering_report.json).
+    # A missing column stops the file if its filter is enabled; set filtering.<name>.use: false to run without it.
     # Rename other exported headers to these names before placing files in data/input/.
     optional_quality_columns:
       - "background (photons/nm^2)"
@@ -88,11 +88,13 @@ drift_correction:
   intersect_d_nm: 20           # Intersection distance in nanometers
   roi_r_nm: 60                 # ROI radius in nanometers
 
-  # AIM implementation options relative to upstream Picasso AIM
+  # AIM options (Ma et al. 2024).
+  # MATLAB AIM (Zenodo 11206225) or Picasso picasso.aim (github.com/jungmannlab/picasso).
+  # Defaults reproduce the original MATLAB AIM implementation.
   aim_options:
-    fft_peak_scale: "search_diameter"  # "search_diameter" (dSTORMQuant) | "intersect_d" (Picasso AIM)
-    exclude_self_round2: false         # false (dSTORMQuant) | true (Picasso AIM)
-    drift_reference: "frame0"          # "frame0" (dSTORMQuant) | "mean" (Picasso AIM)
+    fft_peak_scale: "intersect_d"      # "intersect_d" (MATLAB AIM, Picasso >= 0.11.2) | "search_diameter" (Picasso 0.7.0-0.11.1)
+    exclude_self_round2: false         # false (MATLAB AIM, Picasso <= 0.11.1) | true (Picasso >= 0.11.2)
+    drift_reference: "frame0"          # "frame0" (MATLAB AIM) | "mean" (Picasso)
 
   # Drift validation and replacement parameters
   drift_validation:
@@ -210,3 +212,12 @@ colocalization:
   cbc:
     radius: 100              # Radius (nm) for CBC calculation
     n_steps: 10              # Number of steps for CBC computation
+
+  # -------------------------
+  # Relative enrichment (RE) — Ejdrup et al. 2022, github.com/Ejdrup/relative-enrichment
+  # Each channel is used once as reference (Voronoi-tessellated) and once as primary (counted).
+  # -------------------------
+  re:
+    size_threshold: 99.5     # Area percentile of reference regions used for the expected density
+    max_dist_log10: 3.0      # Upper log10 edge (nm) of first-order-distance bins
+    step_size_log10: 0.1     # Log10 bin width

@@ -79,7 +79,7 @@ def get_channel_data(
 
 
 def list_available_steps(test_data_dir: Path) -> dict[StepName, Path]:
-    """Return step label → CSV path for files present under ``test_data``."""
+    """Return step label → CSV path for files present under 'test_data'."""
     available: dict[StepName, Path] = {}
     if not test_data_dir.is_dir():
         return available

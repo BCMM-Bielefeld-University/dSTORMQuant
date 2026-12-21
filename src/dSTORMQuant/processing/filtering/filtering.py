@@ -22,6 +22,38 @@ _CSV_HEADERS_FOR_INTERNAL: dict[str, tuple[str, ...]] = {
 }
 
 
+FILTER_STEP_CONFIG_KEYS: dict[str, str] = {
+    "sigma_filter": "sigma",
+    "photons_count_filter": "intensity",
+    "localization_precision_filter": "localization_precision",
+    "pvalue_filter": "p_value",
+}
+
+
+class EnabledFilterSkippedError(ValueError):
+    """Raised when filters enabled in the config could not run on a file."""
+
+    def __init__(self, reports: list["FilterStepReport"]):
+        self.reports = reports
+        skipped = [r for r in reports if r.enabled and r.skipped_missing_columns]
+        parts = [
+            f"{r.step_name} (filtering.{FILTER_STEP_CONFIG_KEYS.get(r.step_name, r.step_name)}; "
+            f"expected column(s): {', '.join(repr(c) for c in r.expected_csv_columns)})"
+            for r in skipped
+        ]
+        super().__init__(
+            "Enabled filter(s) could not run because quality columns are missing: "
+            + "; ".join(parts)
+            + ". Rename the CSV columns or set use: false for these filters."
+        )
+
+
+def raise_if_enabled_filters_skipped(reports: list["FilterStepReport"]) -> None:
+    """Stop the file when an enabled filter was skipped for missing columns."""
+    if any(r.enabled and r.skipped_missing_columns for r in reports):
+        raise EnabledFilterSkippedError(reports)
+
+
 def _expected_csv_headers(internal_columns: tuple[str, ...]) -> tuple[str, ...]:
     """Map internal filter columns to documented input CSV header names."""
     headers: list[str] = []
@@ -37,12 +69,14 @@ def _warn_filter_skipped_for_column_names(
     """Log why a filter was skipped: CSV headers must match the documented schema."""
     named = ", ".join(f"'{h}'" for h in expected_csv_headers)
     logger.warning(
-        "%s skipped: required quality column(s) not found after drift correction. "
-        "Reason: input CSV header names must match the documented dSTORMQuant schema "
-        "exactly (expected: %s). Rename your export columns to these names and re-run. "
-        "See filtering_report.json in test_data/.",
+        "%s cannot run: required quality column(s) not found after drift correction. "
+        "Input CSV header names must match the documented dSTORMQuant schema "
+        "exactly (expected: %s). This file will be stopped. Rename your export "
+        "columns to these names, or set filtering.%s.use: false to run without "
+        "this filter. See filtering_report.json in test_data/.",
         step_label,
         named,
+        FILTER_STEP_CONFIG_KEYS.get(step_label, step_label),
     )
 
 
@@ -66,19 +100,19 @@ def apply_filters(
 ) -> tuple[dict[str, pd.DataFrame], dict[str, bool], list[FilterStepReport]]:
     """Apply sigma, intensity, localization-precision, and p-value filters in sequence.
 
-    Filter thresholds are read from ``config['filtering']``. Each stage is skipped when
-    ``use: false`` or when required measurement columns are absent.
+    Filter thresholds are read from 'config['filtering']'. Each stage is skipped when
+    'use: false' or when required measurement columns are absent.
 
     Args:
         df: Localization dataframe before filtering.
-        config: Full pipeline configuration containing a ``filtering`` section.
+        config: Full pipeline configuration containing a 'filtering' section.
 
     Returns:
         Tuple of:
 
-        - ``results``: Snapshot dataframe after each nominal stage key.
-        - ``applied``: Boolean flags indicating whether each stage modified data.
-        - ``reports``: Per-step status for logging and ``filtering_report.json``.
+        - 'results': Snapshot dataframe after each nominal stage key.
+        - 'applied': Boolean flags indicating whether each stage modified data.
+        - 'reports': Per-step status for logging and 'filtering_report.json'.
     """
     filtering = config["filtering"]
     results: dict[str, pd.DataFrame] = {}
@@ -304,11 +338,12 @@ def log_filtering_summary(
     if any_missing_column_skips:
         logger.warning(
             "%s\n"
-            "Reason: one or more enabled filters were skipped because the input "
+            "Reason: one or more enabled filters cannot run because the input "
             "CSV did not use the documented quality column names "
             "(e.g. 'sigmaX (nm)', 'sigmaY (nm)', 'intensity (photons)', "
-            "'localization precision (nm)', 'p-value'). Rename columns to match "
-            "exactly, then re-run. Details in filtering_report.json under test_data/.",
+            "'localization precision (nm)', 'p-value'). The file will be stopped. "
+            "Rename columns to match exactly, or disable those filters (use: false). "
+            "Details in filtering_report.json under test_data/.",
             msg,
         )
     else:

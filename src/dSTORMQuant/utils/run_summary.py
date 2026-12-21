@@ -34,7 +34,7 @@ class FileRunRecord:
 def filtering_summary_from_reports(
     reports: list[FilterStepReport],
 ) -> dict[str, Any]:
-    """Build compact filter fields for a :class:`FileRunRecord`."""
+    """Build compact filter fields for a 'FileRunRecord'."""
     applied: list[str] = []
     disabled: list[str] = []
     skipped: list[str] = []
@@ -114,7 +114,7 @@ def write_batch_run_summary(
     *,
     total_seconds: float,
 ) -> tuple[Path, Path]:
-    """Write ``run_summary.txt`` and ``run_summary.json`` under ``output_dir``."""
+    """Write 'run_summary.txt' and 'run_summary.json' under 'output_dir'."""
     out = Path(output_dir)
     out.mkdir(parents=True, exist_ok=True)
     txt_path = out / "run_summary.txt"

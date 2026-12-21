@@ -33,7 +33,7 @@ def _napari_points_style(face_color) -> dict:
         face_color: Point fill color (hex string, name, or per-point color sequence).
 
     Returns:
-        Dict of kwargs to pass to :meth:`napari.Viewer.add_points`.
+        Dict of kwargs to pass to 'napari.Viewer.add_points'.
     """
     return {
         "face_color": face_color,
@@ -55,8 +55,8 @@ def _set_scale_bar_unit(viewer, unit: str = "nm") -> None:
     the unit is stored on the layers in newer napari.
 
     Args:
-        viewer: The :class:`napari.Viewer` instance.
-        unit: Unit string, e.g. ``"nm"``.
+        viewer: The 'napari.Viewer' instance.
+        unit: Unit string, e.g. '"nm"'.
 
     Returns:
         None
@@ -122,7 +122,7 @@ def plot_metrics(
     Generates histograms for various localization metrics using np.histogram (counts),
     saves them as PNGs, and stores summary statistics (mean, std, median, num localizations)
     and highest-frequency bin in a CSV. Uses a single legend per plot showing stats.
-    Colors are set based on the `channels` dictionary.
+    Colors are set based on the 'channels' dictionary.
 
     Args:
         df: DataFrame with localization data
@@ -311,8 +311,8 @@ def visualize_napari(
 
     Args:
         df: Localization dataframe with coordinate columns.
-        channels: Mapping channel key -> ``(color, label, channel_index)``.
-        use_napari: If ``False``, log and return without opening a viewer.
+        channels: Mapping channel key -> '(color, label, channel_index)'.
+        use_napari: If 'False', log and return without opening a viewer.
 
     Returns:
         None
@@ -370,15 +370,15 @@ def save_napari_points_screenshot(
 
     Args:
         df: Localization dataframe for the current pipeline step.
-        channels: Mapping channel key -> ``(color, label, channel_index)``.
+        channels: Mapping channel key -> '(color, label, channel_index)'.
         output_dir: Directory for the output PNG.
         filename: Output image filename.
         scale: Screenshot scale factor passed to Napari.
-        first: If ``True``, read ``x (nm)``/``y (nm)`` columns instead of ``x``/``y``.
-        legend_pos: ``(x, y)`` pixel offset for the legend text.
+        first: If 'True', read 'x (nm)'/'y (nm)' columns instead of 'x'/'y'.
+        legend_pos: '(x, y)' pixel offset for the legend text.
         font_path: Optional TrueType font for the legend.
         font_size: Legend font size in points.
-        use_napari: If ``False``, skip rendering (headless runs).
+        use_napari: If 'False', skip rendering (headless runs).
 
     Returns:
         None
@@ -443,8 +443,8 @@ def create_stacked_histogram(output_folder: str | os.PathLike, metric: str) -> N
     """Stack per-step metric histogram PNGs into one vertical composite image.
 
     Args:
-        output_folder: Root folder containing step subfolders with ``{metric}_*.png`` files.
-        metric: Metric key used in filenames (e.g. ``photons``, ``lp``).
+        output_folder: Root folder containing step subfolders with '{metric}_*.png' files.
+        metric: Metric key used in filenames (e.g. 'photons', 'lp').
 
     Returns:
         None
@@ -504,8 +504,8 @@ def create_stacked_napari_images(
     """Stack Napari step screenshots vertically with step titles.
 
     Args:
-        output_folder: Directory containing ``napari_view_*.png`` files.
-        output_filename: Combined image filename written under ``output_folder``.
+        output_folder: Directory containing 'napari_view_*.png' files.
+        output_filename: Combined image filename written under 'output_folder'.
         font_path: Optional TrueType font for step titles.
 
     Returns:
@@ -1091,7 +1091,7 @@ def plot_cluster_histogram_log_npoints(
 ) -> pd.DataFrame:
     """
     Plots histogram of cluster n_points for each channel with log-scaled x-axis (for visualization only).
-    Uses channel colors and labels from the `channels` dictionary.
+    Uses channel colors and labels from the 'channels' dictionary.
     Also saves summary stats (μ, σ, Md, Mo, Highest_Prob_Interval) to a DataFrame.
     """
     combined_df = pd.concat(
@@ -1397,7 +1397,7 @@ def plot_voronoi_cells(
 
     Args:
         df_all: All localizations (background, grey).
-        df_cells: Localizations marked as cell (``is_cell``).
+        df_cells: Localizations marked as cell ('is_cell').
         vor: Voronoi diagram from cell detection.
         channels: Optional channel color map for multi-channel overlays.
         save_path: Base path for PNG/SVG output (extension added by helper).
@@ -1712,10 +1712,10 @@ def plot_re_histograms(
     log_scale: bool = False
 ) -> pd.DataFrame:
     """
-    Plot histograms of RE_per_localization per direction and save plots.
+    Plot histograms of per-region RE per direction and save plots.
     Highlights highest-probable interval and returns a summary DataFrame.
 
-    Expects `re_per_loc_df` with columns: ['Channel', 'Reference_Channel', 'RE_per_localization'].
+    Expects 're_per_loc_df' with columns: ['Channel', 'Reference_Channel', 'RE_per_region'].
     """
     summary_rows = []
 
@@ -1723,27 +1723,35 @@ def plot_re_histograms(
     label_to_color = {channels[ch][1]: channels[ch][0] for ch in channels}
 
     # Group by direction
-    re_per_loc_df["Direction"] = re_per_loc_df["Channel"] + "→" + re_per_loc_df["Reference_Channel"]
+    re_per_loc_df["Direction"] = re_per_loc_df["Channel"] + " in " + re_per_loc_df["Reference_Channel"]
 
     for direction, group in re_per_loc_df.groupby("Direction"):
-        values = group["RE_per_localization"].replace([np.inf, -np.inf], np.nan).dropna().values
-        
-        # Filter out zeros and negative values for log scale
-        if log_scale:
-            values = values[values > 0]
-        
-        if len(values) == 0:
+        all_values = group["RE_per_region"].replace([np.inf, -np.inf], np.nan).dropna().values
+        n_zero = int(np.sum(all_values == 0))
+
+        if len(all_values) == 0:
             logger.warning(f"No valid RE values for {direction}, skipping.")
             continue
 
-        # Color based on primary channel
-        primary_label = direction.split("→")[0]
-        color = label_to_color.get(primary_label, "steelblue")
+        mu = np.mean(all_values)
+        sigma = np.std(all_values)
+        median_val = np.median(all_values)
 
-        # Compute stats
-        mu = np.mean(values)
-        sigma = np.std(values)
-        median_val = np.median(values)
+        values = all_values
+        if log_scale:
+            values = all_values[all_values > 0]
+            if n_zero:
+                logger.info(
+                    f"RE {direction}: {n_zero} of {len(all_values)} reference regions "
+                    "have zero primary localizations; they are included in the "
+                    "statistics but cannot be shown on the log-scale histogram."
+                )
+            if len(values) == 0:
+                logger.warning(f"No positive RE values to plot for {direction}.")
+                continue
+
+        primary_label = group["Channel"].iloc[0]
+        color = label_to_color.get(primary_label, "steelblue")
 
         # Create figure and axis
         fig, ax = plt.subplots(figsize=(8, 5), dpi=300)
@@ -1777,7 +1785,7 @@ def plot_re_histograms(
 
         # Set labels and title
         ax.set_ylabel("Frequency")
-        ax.set_title(f"RE per localization - {direction}")
+        ax.set_title(f"RE per reference region - {direction}")
         
         # Improve grid
         ax.grid(True, alpha=0.3, linestyle='--')
@@ -1785,10 +1793,12 @@ def plot_re_histograms(
 
         # Annotate stats with better positioning
         stats_text = (
+            f"All regions (n = {len(all_values)}, zero: {n_zero})\n"
             f"μ = {mu:.4f}\n"
             f"σ = {sigma:.4f}\n"
             f"Md = {median_val:.4f}\n"
-            f"High-freq: [{highest_frequency_bin[0]:.4f}, {highest_frequency_bin[1]:.4f}]"
+            f"High-freq{' (RE > 0)' if log_scale else ''}: "
+            f"[{highest_frequency_bin[0]:.4f}, {highest_frequency_bin[1]:.4f}]"
         )
         
         # Position text based on data distribution
@@ -1805,7 +1815,7 @@ def plot_re_histograms(
         )
 
         plt.tight_layout()
-        out_path = os.path.join(save_dir, f"RE_per_localization_hist_{sanitize_filename(direction)}.png")
+        out_path = os.path.join(save_dir, f"RE_per_region_hist_{sanitize_filename(direction)}.png")
         plt.savefig(out_path, dpi=300, bbox_inches='tight')
         plt.close(fig)
         logger.info(f"✅ Saved: {out_path}")
@@ -1813,10 +1823,12 @@ def plot_re_histograms(
         # Append summary
         summary_rows.append({
             "Direction": direction,
+            "N_regions": len(all_values),
+            "N_zero_regions": n_zero,
             "Mean": mu,
             "Std": sigma,
             "Median": median_val,
-            "High Frequency Bin": f"[{highest_frequency_bin[0]:.4f}, {highest_frequency_bin[1]:.4f}]"
+            "High Frequency Bin (plotted values)": f"[{highest_frequency_bin[0]:.4f}, {highest_frequency_bin[1]:.4f}]"
         })
 
     return pd.DataFrame(summary_rows)

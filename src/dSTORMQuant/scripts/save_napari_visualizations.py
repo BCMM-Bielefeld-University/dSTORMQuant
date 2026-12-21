@@ -58,8 +58,8 @@ def create_stacked_napari_images(
     """Stack Napari step screenshots vertically with step titles.
 
     Args:
-        output_folder: Directory containing ``napari_view_*.png`` step images.
-        output_filename: Filename for the combined PNG written to ``output_folder``.
+        output_folder: Directory containing 'napari_view_*.png' step images.
+        output_filename: Filename for the combined PNG written to 'output_folder'.
         font_path: Optional TrueType font path for step titles.
 
     Returns:
@@ -131,12 +131,12 @@ def get_channel_data(
     """Resolve channel colors, labels, and indices from experiment metadata.
 
     Args:
-        data_dir: Project data root containing ``metadata/``.
+        data_dir: Project data root containing 'metadata/'.
         config: Loaded pipeline configuration dict.
         input_filename: Experiment stem used to look up the metadata row.
 
     Returns:
-        Dict mapping ``Ch1``/``Ch2`` to ``(color, label, channel_index)``.
+        Dict mapping 'Ch1'/'Ch2' to '(color, label, channel_index)'.
     """
     xlsx_file: Path = (
         data_dir / "metadata" / config["data"]["input"].get("xlsx_filename")
@@ -177,13 +177,13 @@ def process_csv_files(
     """Generate Napari screenshots for each pipeline step in one output folder.
 
     Args:
-        test_data_dir: Folder with ``*_<step>.csv`` localization exports.
-        channels: Channel configuration from :func:`get_channel_data`.
+        test_data_dir: Folder with '*_<step>.csv' localization exports.
+        channels: Channel configuration from 'get_channel_data'.
         folder_name: Experiment folder name (for logging).
         test_images_dir: Directory where PNG screenshots are written.
 
     Returns:
-        Dict with ``processed`` and ``skipped`` counts.
+        Dict with 'processed' and 'skipped' counts.
     """
     results = {"processed": 0, "skipped": 0}
 
@@ -264,7 +264,7 @@ def main():
     """Regenerate Napari visualizations for all pipeline output folders.
 
     Discovers valid output directories, loads config/metadata per experiment, and
-    calls :func:`process_csv_files` for each.
+    calls 'process_csv_files' for each.
 
     Returns:
         None

@@ -1,5 +1,17 @@
+"""Cell (foreground) detection for single-cell SMLM data.
+
+Grid approach: 2D localization-density grid with a count threshold, following
+the grid-based density idea of FOCAL (Mazouchi & Milstein, Bioinformatics 32,
+747-754, 2016).
+
+Voronoi approach: Voronoi tessellation of localizations (Voronoi, 1908), as in
+SR-Tesseler (Levet et al., Nat. Methods 12, 1065-1071, 2015), with an Otsu
+threshold (Otsu, IEEE Trans. Syst. Man Cybern. 9, 62-66, 1979) on cell areas.
+"""
+
 import numpy as np
 import pandas as pd
+
 from scipy.spatial import QhullError, Voronoi
 from skimage.filters import threshold_otsu
 
@@ -61,6 +73,11 @@ def grid_cell_detection(
 
     # Filter dataframe to keep only points in the cell
     df_filtered = df[df["is_cell"]].copy()
+    if df_filtered.empty:
+        raise ValueError(
+            "Grid cell detection kept no localizations: no bin reaches "
+            f"high_density_threshold={high_density_threshold}."
+        )
     return df_filtered
 
 
@@ -80,25 +97,21 @@ def voronoi_cell_detection(
         tuple:
             - pd.DataFrame: Filtered dataframe containing only points considered
                             part of the cell. Adds columns 'voronoi_area' and 'is_cell'.
-            - Voronoi | None: Voronoi object computed from the original points
-                              (None if Voronoi failed).
+            - Voronoi: Voronoi object computed from the original points.
+
+    Raises:
+        ValueError: If the input is empty, the Voronoi diagram cannot be
+            computed, or no threshold can be derived from the cell areas.
     """
     if df.empty:
-        df["voronoi_area"] = np.nan
-        df["is_cell"] = False
-        logger.warning("Input dataframe is empty")
-        return df, None
+        raise ValueError("Voronoi cell detection: input dataframe is empty.")
 
     coords = df[["x", "y"]].values
 
-    # Try Voronoi computation
     try:
         vor = Voronoi(coords)
     except QhullError as e:
-        logger.error(f"Voronoi computation failed: {e}")
-        df["voronoi_area"] = np.nan
-        df["is_cell"] = False
-        return df, None
+        raise ValueError(f"Voronoi cell detection failed: {e}") from e
 
     # Compute Voronoi cell areas
     areas = []
@@ -116,18 +129,16 @@ def voronoi_cell_detection(
 
     finite_areas = df["voronoi_area"][np.isfinite(df["voronoi_area"])]
     if len(finite_areas) == 0:
-        df["is_cell"] = False
-        logger.warning("No finite Voronoi areas found")
-        return df, vor
+        raise ValueError("Voronoi cell detection failed: no finite Voronoi areas.")
 
     # Clip extreme Voronoi areas to avoid skewing threshold
     clip_value = np.percentile(finite_areas, clip_percentile)
     finite_areas_clipped = finite_areas[finite_areas <= clip_value]
 
     if len(finite_areas_clipped) == 0:
-        df["is_cell"] = False
-        logger.warning("All finite Voronoi areas clipped away")
-        return df, vor
+        raise ValueError(
+            "Voronoi cell detection failed: all finite Voronoi areas clipped away."
+        )
 
     # Otsu threshold on clipped Voronoi areas
     thresh = threshold_otsu(finite_areas_clipped.to_numpy())

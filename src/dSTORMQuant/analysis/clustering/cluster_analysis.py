@@ -2,7 +2,7 @@
 
 - DBSCAN / HDBSCAN: scikit-learn library calls.
 - FINDER: optional C++ port of Verzelli et al. (2022) / Nold FINDER Python
-  code via `finder_cpp` bindings — see `ATTRIBUTION.md` and `finder_cpp/`.
+  code via 'finder_cpp' bindings — see 'ATTRIBUTION.md' and 'finder_cpp/'.
 """
 
 import json
@@ -32,11 +32,11 @@ def cluster_with_finder(
     decay: float = 0.5,
 ) -> dict:
     """
-    Run FINDER on 2D localizations via the dSTORMQuant C++ port (`finder_cpp`).
+    Run FINDER on 2D localizations via the dSTORMQuant C++ port ('finder_cpp').
 
     Upstream algorithm: Verzelli et al., Sci Rep 2022; original Python:
     https://github.com/NoldAndreas/FINDER. This binding does not claim
-    verified numerical equivalence yet — see `ATTRIBUTION.md`.
+    verified numerical equivalence yet — see 'ATTRIBUTION.md'.
 
     Parameters
     ----------
@@ -118,7 +118,7 @@ def perform_clustering_analysis(
         DataFrame with cluster assignments.
     list of tuple[str, pd.DataFrame]
         Per-channel cluster statistics for channels where clustering ran
-        (each tuple is ``("Ch1"|"Ch2", stats_df)``).
+        (each tuple is '("Ch1"|"Ch2", stats_df)').
     """
     clustered_localizations: pd.DataFrame = data.copy()
     clustered_localizations["cluster"] = -1

@@ -1,11 +1,12 @@
 """Per-file AIM drift-correction driver for the dSTORMQuant pipeline.
 
-Wraps adapted Picasso AIM (`AIM.py`): CSV→HDF5, optional sanity filters,
+Wraps adapted Picasso AIM ('AIM.py'): CSV→HDF5, optional sanity filters,
 optional segment validation, then HDF5→CSV. Dual-channel cumulative drift
-transfer is applied in `core/pipeline.py`, not here. See `ATTRIBUTION.md`.
+transfer is applied in 'core/pipeline.py'.
 """
 
 import os
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -49,7 +50,7 @@ def apply_aim_drift(
         drift_validation_config (dict, optional): Configuration for drift validation
         aim_options (dict, optional): FFT scale / exclude_self / drift anchor
         passthrough_columns: Extra CSV columns to keep through HDF5 I/O
-            (e.g. ``LP_calculated``)
+            (e.g. 'LP_calculated')
         export_corrected_csv: If False, keep the drift-corrected HDF5 and skip
             the large CSV export (useful for drift-only benchmarks).
 
@@ -81,6 +82,13 @@ def apply_aim_drift(
         base, _ = os.path.splitext(input_file_name)
         drift_corrected_dir: str = os.path.join(str(output_dir), "drift_corrected")
         os.makedirs(drift_corrected_dir, exist_ok=True)
+
+        pre_aim_removed = os.path.splitext(hdf5_path)[0] + "_removed_locs.csv"
+        if os.path.exists(pre_aim_removed):
+            shutil.move(
+                pre_aim_removed,
+                os.path.join(drift_corrected_dir, f"{base}_before_drift_correction_removed_locs.csv"),
+            )
 
         drift_corrected_hdf5_path: str = os.path.join(
             drift_corrected_dir, f"{base}_after_drift_correction.hdf5"

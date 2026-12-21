@@ -1,7 +1,10 @@
 """Mortensen et al. localization-precision recalculation.
 
-Equations from Mortensen et al., Nat. Methods 7, 377-381 (2010), matching
-GDSC SMLM Gaussian2DPeakResultHelper.getVarianceX / getMLVarianceX.
+Equations from Mortensen et al., Nat. Methods 7, 377-381 (2010). Numerical
+reference: GDSC SMLM Gaussian2DPeakResultHelper.getVarianceX / getMLVarianceX
+(Etheridge, T. J., Carr, A. M. & Herbert, A. D. Wellcome Open Res. 7, 241
+(2022); https://github.com/aherbert/gdsc-smlm, GPL-3.0). No GDSC SMLM code is
+included; the equations were implemented independently and checked against it.
 
 Symbols
   s   : PSF standard deviation (nm)
@@ -68,11 +71,11 @@ def resolve_sigma(
     sigma_y_col: str | None,
     sigma_mode: SigmaMode,
 ) -> pd.Series:
-    """Build one sigma series from CSV columns present in ``df``.
+    """Build one sigma series from CSV columns present in 'df'.
 
     Preference:
-      1. Both ``sigma_x`` and ``sigma_y`` if present (combined via ``sigma_mode``)
-      2. Else single ``sigma`` if configured and present
+      1. Both 'sigma_x' and 'sigma_y' if present (combined via 'sigma_mode')
+      2. Else single 'sigma' if configured and present
       3. Else raise with the headers that were tried
     """
     have_xy = (
@@ -164,13 +167,13 @@ def apply_lp_calculation(
     *,
     stage: str | None = None,
 ) -> pd.DataFrame:
-    """Recompute Mortensen LP into ``output_column``; leave any existing LP intact.
+    """Recompute Mortensen LP into 'output_column'; leave any existing LP intact.
 
-    Uses ``config['lp_calculation']`` and ``config['drift_correction']['pixel_size']``.
-    When ``lp_calculation.use`` is false, returns ``df`` unchanged.
+    Uses 'config['lp_calculation']' and 'config['drift_correction']['pixel_size']'.
+    When 'lp_calculation.use' is false, returns 'df' unchanged.
 
     Each localization uses only its own intensity, background, and sigma (plus
-    the shared pixel size). Column headers must match ``lp_calculation.columns``
+    the shared pixel size). Column headers must match 'lp_calculation.columns'
     exactly (no aliases).
 
     Raises:

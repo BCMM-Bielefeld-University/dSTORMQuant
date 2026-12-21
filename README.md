@@ -13,7 +13,7 @@ dSTORMQuant is a comprehensive, modular Python tool for processing, filtering, d
 
 **Current release:** analysis is **2D (x–y) only**. If `z (nm)` (or another axial header) contains **non-zero** numeric values, load **aborts** that file—do not upload 3D localizations. If the z column is **empty, all missing, or all zero** (common 2D export placeholder), it is dropped with a warning and the 2D run continues. Full 3D support is planned for a future release.
 
-**CSV schema:** use the documented headers (rename exports into `data/input/` as needed). Required geometry/index columns are listed under `data.input.required_columns` in `config.yaml`; optional quality headers under `data.input.optional_quality_columns`. Missing **required** columns abort that file. Missing **quality** columns do **not** stop the run: the matching filter steps are skipped, a warning is logged, and **`filtering_report.json`** records what ran.
+**CSV schema:** use the documented headers (rename exports into `data/input/` as needed). Required geometry/index columns are listed under `data.input.required_columns` in `config.yaml`; optional quality headers under `data.input.optional_quality_columns`. Missing **required** columns abort that file. If a **quality** column needed by an enabled filter is missing, that file is **stopped** and marked failed in `run_summary.txt`, with the missing column and the `filtering.<step>.use` key to change; the other files in the batch still run. Rename the column or set `use: false` for that filter.
 
 ### Key Features
 
@@ -333,11 +333,13 @@ Progress appears in the window; a detailed log is saved under `logs/`.
 
 After a successful run you should see:
 
-**1. One ZIP per metadata row** in `data/output/`:
+**1. One ZIP per completed metadata row** in `data/output/`:
 
 - `data/output/AHA_24022_U2OS-WT_AST0126_AST0063-2_posXY1_channels_t0_posZ0.zip`
 - `data/output/COS7_Tubulin_AF647_nstorm.zip`
 - `data/output/Slp76_259722AM_Slp76_PLL_5min_Cell-2_detections_dc.zip`
+
+With the shipped `config.yaml`, only AHA completes. COS7 and Slp76 are ThunderSTORM exports without the NimOS quality columns, so they stop and `run_summary.txt` names the missing columns (exit code 1). To run them, set `use: false` under `filtering` for `sigma`, `intensity` and `p_value` (both files) and `localization_precision` (COS7), or rename their columns — see [examples/README.md](examples/README.md). If a ZIP of the same name already exists, the new one gets a suffix (`_a`, `_b`, …).
 
 Extract a ZIP to inspect its contents:
 
@@ -346,7 +348,7 @@ Extract a ZIP to inspect its contents:
 
 The pipeline archives results into ZIP files and clears scratch data under `data/temp/` during processing.
 
-**2. Summary CSVs** directly in `data/output/` (appended across runs):
+**2. Summary CSVs** directly in `data/output/` (one row per file; tables from a previous run are removed when a new run starts):
 
 
 | File                           | When created                                  |
@@ -371,7 +373,7 @@ All pipeline options are set in `config/config.yaml`. Here is a summary of the m
 
 - `input.file_format`: Must be `csv`. CSV is the only supported user input format.
 - `input.required_columns`: Exact headers validated on **load** (default: `x (nm)`, `y (nm)`, `channelIndex`, `frameIndex`). Missing any of these **aborts that file**. Axial `z (nm)` with **non-zero** values **aborts** (3D not supported); an empty or all-zero z column is dropped with a warning. `channelName` is dropped if present.
-- `input.optional_quality_columns`: Documented NimOS-style quality headers listed in `config.yaml` so you know which names to provide or rename to **before** a run (default: `background (photons/nm^2)`, `sigmaX (nm)`, `sigmaY (nm)`, `intensity (photons)`, `localization precision (nm)`, `p-value`). These are **not** required at load; if absent, the matching filter is **skipped**—see **filtering** and **`filtering_report.json`**. The p-value filter also accepts the alternate header `pvalue`.
+- `input.optional_quality_columns`: Documented NimOS-style quality headers listed in `config.yaml` so you know which names to provide or rename to **before** a run (default: `background (photons/nm^2)`, `sigmaX (nm)`, `sigmaY (nm)`, `intensity (photons)`, `localization precision (nm)`, `p-value`). These are **not** required at load, but a missing column stops the file if its filter is enabled—see **filtering**. The p-value filter also accepts the alternate header `pvalue`.
 - After each run, **`filtering_report.json`** in `test_data/` lists which filter steps were applied or skipped.
 - `input.xlsx_filename`: Name of the metadata Excel file (placed in `data/metadata/`). The pipeline uses this to discover which input files to process; input CSV files should be in `data/input/`.
 - `input.required_metadata_columns`: Dict mapping role to metadata Excel column name. **Required keys:** `file_name`, `first_channel_index`, `first_ch_frame_last`, `second_channel_index`, `second_ch_frame_last`. Headers are matched after normalization (strip, lower case, single space). Single-channel rows: leave second channel index and/or last frame blank or `None`.
@@ -390,8 +392,8 @@ All pipeline options are set in `config/config.yaml`. Here is a summary of the m
 ### **filtering**
 
 - Each of `sigma`, `intensity`, `localization_precision`, and `p_value` supports `use: true|false` to enable or disable that step (default `true` if omitted). With `use: false`, the step is skipped even when the matching measurement columns are present in the CSV.
-- If an **enabled** filter cannot run because measurement columns are missing after drift correction, that step is **skipped**; a warning states the **reason** (CSV headers must match the documented names, e.g. `sigmaX (nm)`, `intensity (photons)`, `localization precision (nm)`, `p-value`) and **`filtering_report.json`** records `skipped_missing_columns` plus `expected_csv_columns`. The run continues. Set `use: false` globally only when you never want a step for any input in the batch.
-- Exit codes from `dSTORMQuant` CLI: **0** = all files completed; **1** = at least one file failed for a hard error (load, drift, etc.).
+- If an **enabled** filter cannot run because measurement columns are missing after drift correction, that file is **stopped** and marked failed. The reason names the missing columns (CSV headers must match the documented names, e.g. `sigmaX (nm)`, `intensity (photons)`, `localization precision (nm)`, `p-value`) and the `filtering.<step>.use` key to change; **`filtering_report.json`** records `skipped_missing_columns` plus `expected_csv_columns`. The remaining files in the batch still run. Rename the columns, or set `use: false` for that filter (this applies to every input in the batch).
+- Exit codes from `dSTORMQuant` CLI: **0** = all files completed; **1** = at least one file failed (load, drift, missing quality columns for an enabled filter, etc.).
 - After a batch finishes, **`data/output/run_summary.txt`** (human-readable) and **`run_summary.json`** list each input CSV: status, failure reason if any, duration, and which filters were applied / skipped.
 - `sigma.min_value` / `sigma.max_value`, `intensity.min_value`, `localization_precision.threshold_value`, `p_value.threshold_value`: thresholds read only from YAML. The input localization CSV supplies measurements (e.g. sigma, photons, precision); it does not carry separate filter-parameter columns.
 
@@ -401,10 +403,10 @@ All pipeline options are set in `config/config.yaml`. Here is a summary of the m
 - `segmentation`: Number of segments for drift correction (e.g., `100`). The data is divided into this many segments for drift estimation.
 - `intersect_d_nm`: Intersection distance in nm for drift overlap calculation.
 - `roi_r_nm`: ROI radius in nm for drift estimation.
-- **aim_options**: Implementation choices relative to upstream Picasso AIM. Defaults retain the current dSTORMQuant behaviour.
-  - `fft_peak_scale`: `"search_diameter"` (dSTORMQuant; scale by `(2×roi_r)/box`) or `"intersect_d"` (Picasso AIM).
-  - `exclude_self_round2`: `false` (dSTORMQuant) or `true` (Picasso AIM: exclude each segment from the reference during round 2).
-  - `drift_reference`: `"frame0"` (dSTORMQuant: zero the drift at the first frame) or `"mean"` (Picasso AIM: mean-centre the drift curve).
+- **aim_options**: Implementation choices that differ between the AIM code bases. The defaults reproduce the MATLAB AIM of Ma et al. (2024); see [ATTRIBUTION.md](ATTRIBUTION.md).
+  - `fft_peak_scale`: `"intersect_d"` (default; MATLAB AIM and Picasso ≥0.11.2) or `"search_diameter"` (Picasso 0.7.0–0.11.1; scale by `(2×roi_r)/box`).
+  - `exclude_self_round2`: `false` (default; MATLAB AIM and Picasso ≤0.11.1) or `true` (Picasso ≥0.11.2: exclude each segment from the reference during round 2).
+  - `drift_reference`: `"frame0"` (default; MATLAB AIM: zero the drift at the first frame) or `"mean"` (Picasso: mean-centre the drift curve).
 - **drift_validation**: Detection and replacement of unrealistic drift values.
   - `use`: Set to `true` to enable drift validation.
   - `max_segment_drift_nm`: Maximum allowed drift per segment in nm; values above this are replaced.
@@ -457,7 +459,8 @@ Optional Mortensen localization-precision recalculation. When `use` is `true`, L
 ### **colocalization**
 
 - `use`: Enable colocalization analysis.
-- `cbc.radius`, `cbc.n_steps`: Coordinate-Based Colocalization parameters (defaults: `100`, `10`). Relative enrichment (RE) runs when colocalization is enabled and has no separate YAML subsection.
+- `cbc.radius`, `cbc.n_steps`: Coordinate-Based Colocalization parameters (defaults: `100`, `10`).
+- `re.size_threshold`, `re.max_dist_log10`, `re.step_size_log10`: Relative enrichment (RE; Ejdrup et al. 2022) parameters (defaults: `99.5`, `3.0`, `0.1`). Each channel is used once as the reference (Voronoi-tessellated) and once as the primary (counted in the reference regions). Outputs are `RE_per_region.csv` and `RE_binned_<primary>_in_<reference>_regions.csv`; summary statistics include regions with zero primary localizations.
 
 > **Tip:** Each section in `config.yaml` is documented with comments. Adjust values as needed for your experiment.
 
@@ -545,6 +548,7 @@ Examples of processing steps reflected in outputs:
 
 - Initial visualizations and metrics
 - Drift-corrected localizations and trajectory plots
+- Localizations removed by the drift-correction sanity checks (`*_before_drift_correction_removed_locs.csv`, `*_after_drift_correction_removed_locs.csv`)
 - Filtered data (by sigma, photons, precision, p-value)
 - Temporal grouped (merged) localizations
 - Cell detection results (if enabled)

@@ -23,13 +23,13 @@ def calculate_nearest_neighbor_distances(
     x_col: str = "x",
     y_col: str = "y",
 ) -> np.ndarray:
-    """Return the nearest-neighbor distance for each point in ``data1``.
+    """Return the nearest-neighbor distance for each point in 'data1'.
 
     Args:
-        data1: Query localizations with ``x_col`` and ``y_col``.
-        data2: Optional target set for inter-channel distances; ``None`` for intra.
+        data1: Query localizations with 'x_col' and 'y_col'.
+        data2: Optional target set for inter-channel distances; 'None' for intra.
         k: Number of neighbors (only the first neighbor distance is returned).
-        algorithm: sklearn ``NearestNeighbors`` algorithm.
+        algorithm: sklearn 'NearestNeighbors' algorithm.
         metric: Distance metric passed to sklearn.
         x_col: Column name for x coordinates in nanometers.
         y_col: Column name for y coordinates in nanometers.
@@ -62,21 +62,21 @@ def calculate_knn_sklearn(
 ) -> np.ndarray:
     """Compute k-nearest-neighbor distances with sklearn.
 
-    For intra-channel analysis (``data2`` is ``None``), each point's self-match is
-    excluded. For inter-channel analysis, neighbors are drawn from ``data2``.
-    Short neighbor lists are padded with ``nan``.
+    For intra-channel analysis ('data2' is 'None'), each point's self-match is
+    excluded. For inter-channel analysis, neighbors are drawn from 'data2'.
+    Short neighbor lists are padded with 'nan'.
 
     Args:
-        data1: Query localizations with ``x_col`` and ``y_col``.
-        data2: Optional target localizations; ``None`` searches within ``data1``.
+        data1: Query localizations with 'x_col' and 'y_col'.
+        data2: Optional target localizations; 'None' searches within 'data1'.
         k: Number of nearest neighbors per query point.
-        algorithm: sklearn ``NearestNeighbors`` algorithm.
+        algorithm: sklearn 'NearestNeighbors' algorithm.
         metric: Distance metric passed to sklearn.
         x_col: Column name for x coordinates in nanometers.
         y_col: Column name for y coordinates in nanometers.
 
     Returns:
-        ``(n_query, k)`` distance array in nanometers; empty or NaN-filled when
+        '(n_query, k)' distance array in nanometers; empty or NaN-filled when
         inputs are insufficient.
     """
     if data1.empty or x_col not in data1.columns or y_col not in data1.columns:
@@ -141,14 +141,14 @@ def calculate_mean_distance_within_radius(
     """Mean distance to all neighbors within a fixed radius.
 
     Args:
-        data1: Query localizations with ``x_col`` and ``y_col``.
+        data1: Query localizations with 'x_col' and 'y_col'.
         radius: Search radius in nanometers.
-        data2: Optional target set; ``None`` uses neighbors within ``data1`` (self excluded).
+        data2: Optional target set; 'None' uses neighbors within 'data1' (self excluded).
         x_col: Column name for x coordinates in nanometers.
         y_col: Column name for y coordinates in nanometers.
 
     Returns:
-        1D array of mean neighbor distances per query point; ``0`` where no
+        1D array of mean neighbor distances per query point; '0' where no
         neighbors were found (NaN replaced).
     """
     if data1.empty or x_col not in data1.columns or y_col not in data1.columns:
@@ -197,17 +197,17 @@ def analyze_nearest_neighbors(
 ) -> tuple[pd.DataFrame, dict[str, pd.DataFrame]]:
     """Run intra- and inter-channel kNN and mean-distance analyses.
 
-    Writes per-channel CSV and PNG outputs under ``output_dir`` and annotates
-    ``data`` with distance columns.
+    Writes per-channel CSV and PNG outputs under 'output_dir' and annotates
+    'data' with distance columns.
 
     Args:
-        data: Localization dataframe with ``channelIndex`` and coordinate columns.
+        data: Localization dataframe with 'channelIndex' and coordinate columns.
         output_dir: Directory for histograms and CSV exports.
-        channels: Mapping ``Ch1``/``Ch2`` -> ``(color, label, channel_index)``.
-        nn_config: Settings with keys ``radius``, ``k``, ``algorithm``, ``metric``.
+        channels: Mapping 'Ch1'/'Ch2' -> '(color, label, channel_index)'.
+        nn_config: Settings with keys 'radius', 'k', 'algorithm', 'metric'.
         x_col: Column name for x coordinates in nanometers.
         y_col: Column name for y coordinates in nanometers.
-        is_clustered: If ``True``, prefix outputs with ``cluster_`` and include
+        is_clustered: If 'True', prefix outputs with 'cluster_' and include
             cluster IDs in CSV files.
 
     Returns:

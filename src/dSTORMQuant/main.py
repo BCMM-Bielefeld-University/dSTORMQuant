@@ -9,6 +9,7 @@ from dSTORMQuant.core.config.loader import load_config, load_metadata
 from dSTORMQuant.core.pipeline import process_single_file, setup_directories
 from dSTORMQuant.utils.logger import get_logger
 from dSTORMQuant.utils.run_summary import FileRunRecord, write_batch_run_summary
+from dSTORMQuant.utils.utils import reset_summary_tables
 
 logger = get_logger()
 
@@ -17,8 +18,8 @@ def main() -> None:
     """Run the dSTORMQuant pipeline on all localization CSVs in the input folder.
 
     Loads configuration and metadata, iterates input files, calls
-    :func:`dSTORMQuant.core.pipeline.process_single_file` for each, writes a
-    batch ``run_summary`` under ``data/output/``, then removes the temporary
+    'dSTORMQuant.core.pipeline.process_single_file' for each, writes a
+    batch 'run_summary' under 'data/output/', then removes the temporary
     working directory.
     """
     logger.info("🚀 Starting dSTORMQuant...")
@@ -40,7 +41,7 @@ def main() -> None:
     optional_quality = config["data"]["input"].get("optional_quality_columns") or []
     if optional_quality:
         logger.info(
-            "Optional quality CSV columns (missing ones skip matching filters): %s",
+            "Quality CSV columns used by filters (a missing one stops the file unless its filter has use: false): %s",
             ", ".join(f"'{c}'" for c in optional_quality),
         )
     input_file_format = config["data"]["input"]["file_format"]
@@ -58,6 +59,8 @@ def main() -> None:
     if not input_files:
         logger.info(f"No input CSV files found in '{dirs['input_dir']}'.")
         return
+
+    reset_summary_tables(dirs["output_dir"])
 
     # Process all files
     total_start_time = time.time()

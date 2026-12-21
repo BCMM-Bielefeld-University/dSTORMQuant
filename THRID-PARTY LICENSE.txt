@@ -10,9 +10,11 @@ reuses or adapts, what was changed, and whether results may differ from upstream
 see ATTRIBUTION.md in the repository root. Module file headers also point there.
 
 --------------------------------------------------------------------------------
-1. locan >= 0.20.0
+1. locan >= 0.20.0 (0.21.0 pinned in uv.lock)
 
 Source:     https://github.com/super-resolution/Locan
+Reference:  Doose, S. LOCAN (2022); CBC method: Malkusch et al.,
+            Histochem. Cell Biol. 2012
 
 BSD 3-Clause License
 
@@ -460,16 +462,26 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 --------------------------------------------------------------------------------
-16. Picasso AIM (picasso.aim / picassosr)
+16. AIM drift correction: Picasso picasso.aim and the MATLAB AIM code
 
-Source:     https://github.com/jungmannlab/picasso
-Reference:  Schnitzbauer et al., Nat. Protoc. 2017; AIM algorithm Ma et al.,
-            Sci. Adv. 2024
+Source (Python): https://github.com/jungmannlab/picasso (picasso/aim.py;
+            core functions as in releases 0.7.0-0.8.0, round-2 self-exclusion
+            as in 0.11.2). Authors of the AIM module: Hongqiang Ma, Maomao Chen,
+            Phuong Nguyen, Yang Liu, Rafal Kowalewski.
+Source (MATLAB): https://zenodo.org/records/11206225
+            (https://github.com/YangLiuLab/AIM), Hongqiang Ma, Maomao Chen,
+            Phuong Nguyen, Yang Liu. Apache License 2.0.
+Reference:  Ma, H., Chen, M., Nguyen, P. & Liu, Y. Sci. Adv. 10, eadm7765
+            (2024), doi:10.1126/sciadv.adm7765
 
 Adapted AIM drift-correction code in
 src/dSTORMQuant/processing/drift_correction/AIM.py is derived from Picasso
-`picasso.aim` (Jungmann Lab, MPI of Biochemistry). See ATTRIBUTION.md for
-dSTORMQuant changes.
+picasso/aim.py, which is derived from the MATLAB AIM code. The Apache-2.0
+license of the MATLAB code, which applies to picasso/aim.py and therefore to
+AIM.py as derivative works, is reproduced in full in LICENSES/AIM-LICENSE.txt.
+See ATTRIBUTION.md for dSTORMQuant changes.
+
+Picasso license:
 
 MIT License
 
@@ -499,10 +511,12 @@ SOFTWARE.
 Source (original):  https://github.com/NoldAndreas/FINDER
 C++ port:          finder_cpp/ in this repository
 
-This pipeline includes a C++ port of the FINDER meta-clustering algorithm.
-The original Python software and the C++ port are based on work by Andreas
-Nold and colleagues (Scientific Reports, 2022). The C++ implementation was
-developed by Suraj Karki (Bielefeld University).
+This pipeline includes a C++ port of the FINDER meta-clustering algorithm
+(Verzelli et al., Scientific Reports, 2022). The port mirrors the Python
+implementation finder_smlm (see section 22) and was validated against it.
+Its DBSCAN core is the dbscan library of Eleobert do Espírito Santo (see
+section 20); its spatial index is nanoflann (see section 21). The C++
+implementation was developed by Suraj Karki (Bielefeld University).
 
 MIT License
 
@@ -532,11 +546,15 @@ Medical School OWL, Bielefeld University. Full text: finder_cpp/LICENSE.
 --------------------------------------------------------------------------------
 18. Relative enrichment functions (RE_function.py)
 
-Source:     src/dSTORMQuant/analysis/colocalization/RE_function.py
-Reference:  https://doi.org/10.1038/s41467-022-32064-y
+Source:     https://github.com/Ejdrup/relative-enrichment (RE_function.py,
+            commit 4f6def8)
+Path:       src/dSTORMQuant/analysis/colocalization/RE_function.py
+Reference:  Ejdrup et al., Nat. Commun. 2022,
+            https://doi.org/10.1038/s41467-022-32064-y
 
 2D relative enrichment colocalization code by Aske Lykke Ejdrup, integrated
-into this pipeline with modifications by Suraj Karki (Bielefeld University).
+into this pipeline with modifications (function renames, docstrings, removal
+of the deprecated SciPy n_jobs argument) by Suraj Karki (Bielefeld University).
 
 MIT License
 
@@ -596,3 +614,270 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+--------------------------------------------------------------------------------
+20. dbscan (C++ DBSCAN library)
+
+Source:     https://github.com/Eleobert/dbscan
+Paths:      finder_cpp/include/dbscan.hpp, finder_cpp/src/dbscan.cpp
+
+The DBSCAN implementation of the FINDER C++ port is the dbscan library of
+Eleobert do Espírito Santo, used unchanged apart from formatting and added
+includes. dSTORMQuant added DbscanLabeledResult / dbscan_labeled (marked in
+both files).
+
+MIT License
+
+Copyright (c) 2021 Eleobert do Espírito Santo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--------------------------------------------------------------------------------
+21. nanoflann
+
+Source:     https://github.com/jlblancoc/nanoflann
+Path:       finder_cpp/third_party/nanoflann/nanoflann.hpp (vendored, unmodified)
+
+Header-only KD-tree library used by the FINDER C++ port and compiled into the
+finder_cpp wheels.
+
+Software License Agreement (BSD License)
+
+Copyright 2008-2009  Marius Muja (mariusm@cs.ubc.ca). All rights reserved.
+Copyright 2008-2009  David G. Lowe (lowe@cs.ubc.ca). All rights reserved.
+Copyright 2011-2016  Jose Luis Blanco (joseluisblancoc@gmail.com).
+  All rights reserved.
+
+THE BSD LICENSE
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+--------------------------------------------------------------------------------
+22. finder_smlm (FINDER Python implementation)
+
+Source:     https://pypi.org/project/finder-smlm/ (version 0.0.4)
+Authors:    Andreas Nold, Pietro Verzelli
+
+The FINDER C++ port mirrors this implementation (e.g. DbscanLoop) and was
+validated against it (finder_cpp/scripts/run_pip_finder.py).
+
+MIT License
+
+Copyright (c) 2022 Pietro Verzelli
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+--------------------------------------------------------------------------------
+23. scikit-image >= 0.25.2
+
+Source:     https://github.com/scikit-image/scikit-image
+
+Used for the Otsu threshold (skimage.filters.threshold_otsu) in Voronoi cell
+detection (src/dSTORMQuant/processing/cell_detection/cell_detection.py).
+
+License (LICENSE.txt of scikit-image v0.25.2, reproduced in full; threshold_otsu
+is in skimage/filters/thresholding.py, BSD-2-Clause):
+
+Files: *
+Copyright: 2009-2022 the scikit-image team
+License: BSD-3-Clause
+
+Files: doc/source/themes/scikit-image/layout.html
+Copyright: 2007-2010 the Sphinx team
+License: BSD-3-Clause
+
+Files: skimage/feature/_canny.py
+       skimage/filters/edges.py
+       skimage/filters/_rank_order.py
+       skimage/morphology/_skeletonize.py
+       skimage/morphology/tests/test_watershed.py
+       skimage/morphology/watershed.py
+       skimage/segmentation/heap_general.pxi
+       skimage/segmentation/heap_watershed.pxi
+       skimage/segmentation/_watershed.py
+       skimage/segmentation/_watershed_cy.pyx
+Copyright: 2003-2009 Massachusetts Institute of Technology
+           2009-2011 Broad Institute
+           2003 Lee Kamentsky
+           2003-2005 Peter J. Verveer
+License: BSD-3-Clause
+
+Files: skimage/filters/thresholding.py
+       skimage/graph/_mcp.pyx
+       skimage/graph/heap.pyx
+Copyright: 2009-2015 Board of Regents of the University of
+           Wisconsin-Madison, Broad Institute of MIT and Harvard,
+           and Max Planck Institute of Molecular Cell Biology and
+           Genetics
+           2009 Zachary Pincus
+           2009 Almar Klein
+License: BSD-2-Clause
+
+File: skimage/morphology/grayreconstruct.py
+      skimage/morphology/tests/test_reconstruction.py
+Copyright: 2003-2009 Massachusetts Institute of Technology
+           2009-2011 Broad Institute
+           2003 Lee Kamentsky
+License: BSD-3-Clause
+
+File: skimage/morphology/_grayreconstruct.pyx
+Copyright: 2003-2009 Massachusetts Institute of Technology
+           2009-2011 Broad Institute
+           2003 Lee Kamentsky
+           2022 Gregory Lee (added a 64-bit integer variant for large images)
+License: BSD-3-Clause
+
+File: skimage/segmentation/_expand_labels.py
+Copyright: 2020 Broad Institute
+           2020 CellProfiler team
+License: BSD-3-Clause
+
+File: skimage/exposure/_adapthist.py
+Copyright: 1994 Karel Zuiderveld
+License: BSD-3-Clause
+
+Function: skimage/morphology/_skeletonize_various_cy.pyx:_skeletonize_loop
+Copyright: 2003-2009 Massachusetts Institute of Technology
+           2009-2011 Broad Institute
+           2003 Lee Kamentsky
+License: BSD-3-Clause
+
+Function: skimage/_shared/version_requirements.py:_check_version
+Copyright: 2013 The IPython Development Team
+License: BSD-3-Clause
+
+Function: skimage/_shared/version_requirements.py:is_installed
+Copyright: 2009-2011 Pierre Raybaut
+License: MIT
+
+File: skimage/feature/_fisher_vector.py
+Copyright: 2014 2014 Dan Oneata
+License: MIT
+
+File: skimage/_vendored/numpy_lookfor.py
+Copyright: 2005-2023, NumPy Developers
+License: BSD-3-Clause
+
+File: skimage/transform/_thin_plate_splines.py
+Copyright: 2007 Zachary Pincus
+License: BSD-3-Clause
+
+License: BSD-2-Clause
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+.
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE HOLDERS OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+License: BSD-3-Clause
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+3. Neither the name of the University nor the names of its contributors
+   may be used to endorse or promote products derived from this software
+   without specific prior written permission.
+.
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+``AS IS'' AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE HOLDERS OR
+CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO,
+PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+License: MIT
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

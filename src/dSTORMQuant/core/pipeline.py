@@ -26,8 +26,10 @@ from dSTORMQuant.processing.cell_detection.cell_detection import (
 )
 from dSTORMQuant.processing.drift_correction.drift import apply_aim_drift
 from dSTORMQuant.processing.filtering.filtering import (
+    EnabledFilterSkippedError,
     FilterStepReport,
     apply_filters,
+    raise_if_enabled_filters_skipped,
     write_filtering_report_json,
 )
 from dSTORMQuant.processing.lp_calculation import (
@@ -131,7 +133,7 @@ def load_and_validate_data(
     """
     Load input CSV, require documented headers, then apply 2D load rules.
 
-    Missing required columns abort this file. Axial columns (e.g. ``z (nm)``)
+    Missing required columns abort this file. Axial columns (e.g. 'z (nm)')
     with non-zero values abort (3D not supported); empty or all-zero axial
     columns are dropped as a 2D placeholder.
 
@@ -140,7 +142,7 @@ def load_and_validate_data(
         required_columns: List of required column names
 
     Returns:
-        ``(dataframe, None)`` on success, or ``(None, reason)`` on failure.
+        '(dataframe, None)' on success, or '(None, reason)' on failure.
     """
     logger.info("🔍 Loading localization data...")
     path = Path(input_file_path)
@@ -384,7 +386,7 @@ def apply_drift_correction(
     )
     logger.info(
         "AIM options: fft_peak_scale=%s, exclude_self_round2=%s, drift_reference=%s",
-        aim_options.get("fft_peak_scale", "search_diameter"),
+        aim_options.get("fft_peak_scale", "intersect_d"),
         aim_options.get("exclude_self_round2", False),
         aim_options.get("drift_reference", "frame0"),
     )
@@ -439,7 +441,7 @@ def apply_drift_correction(
         df_ch2_drift_corrected = load_data(undrift_df_ch2_path)
 
         # dSTORMQuant dual-channel registration:
-        # each channel is undrifted independently above; subtract cumulative Ch1
+        # each channel is undrifted independently above, subtract cumulative Ch1
         # drift from Ch2 so both channels share a common coordinate frame.
         logger.info(
             "Step 3: Calculating cumulative Ch1 drift and subtracting from Ch2..."
@@ -504,7 +506,7 @@ def visualize_drift_corrected_data(
         temp_dir: Temporary directory path
         input_file_name: Name of input file
         config: Optional full config; when LP recalculation is enabled, recomputes
-            ``LP_calculated`` before saving the stage CSV.
+            'LP_calculated' before saving the stage CSV.
 
     Returns:
         Tuple of (dataframe with LP updated if enabled, summary statistics)
@@ -572,6 +574,7 @@ def apply_filtering_pipeline(
         os.path.join(filtered_path, "filtering_report.json"),
         input_file=input_file_name,
     )
+    raise_if_enabled_filters_skipped(filter_reports)
     filter_steps = [
         ("after_sigma_filter", filter_results["after_sigma_filter"]),
         ("after_photons_count_filter", filter_results["after_photons_count_filter"]),
@@ -1017,8 +1020,9 @@ def perform_colocalization_analysis(
     )
 
     # RE Method
+    re_config = coloc_config["re"]
     logger.info("🔹 Running RE co-localization")
-    RE_per_localization_df = compute_relative_enrichment(
+    re_per_region_df, re_binned_df = compute_relative_enrichment(
         df=df,
         channels_to_analyze=[channels["Ch1"][2], channels["Ch2"][2]],
         channel_labels={
@@ -1026,8 +1030,12 @@ def perform_colocalization_analysis(
             channels["Ch2"][2]: channels["Ch2"][1],
         },
         save_dir=coloc_dir,
+        size_threshold=re_config["size_threshold"],
+        max_dist_log10=re_config["max_dist_log10"],
+        step_size_log10=re_config["step_size_log10"],
     )
-    RE_summary_df = plot_re_histograms(RE_per_localization_df, channels, coloc_dir, log_scale=True)
+    save_df_to_csv(re_per_region_df, os.path.join(coloc_dir, "RE_per_region.csv"))
+    RE_summary_df = plot_re_histograms(re_per_region_df, channels, coloc_dir, log_scale=True)
     coloc_summary_data = {
         "cbc_summary": cbc_summary_stats,
         "re_summary": RE_summary_df,
@@ -1135,7 +1143,7 @@ def process_single_file(
         required_columns: List of required column names
 
     Returns:
-        :class:`~dSTORMQuant.utils.run_summary.FileRunRecord` for the batch summary.
+        '~dSTORMQuant.utils.run_summary.FileRunRecord' for the batch summary.
     """
     input_file_path = os.path.join(input_dir, input_file_name)
     logger.info(f"\n📂 Processing {input_file_path}...")
@@ -1143,12 +1151,13 @@ def process_single_file(
     file_start_time = time.time()
     step_times: dict[str, float] = {}
 
-    def _fail(reason: str) -> FileRunRecord:
+    def _fail(reason: str, **extra: Any) -> FileRunRecord:
         return FileRunRecord(
             input_file=input_file_name,
             status="failed",
             reason=reason,
             duration_seconds=time.time() - file_start_time,
+            **extra,
         )
 
     meta_cols = config["data"]["input"]["required_metadata_columns"]
@@ -1237,6 +1246,9 @@ def process_single_file(
                 use_napari=use_napari,
             )
         )
+    except EnabledFilterSkippedError as e:
+        logger.error(str(e))
+        return _fail(str(e), **filtering_summary_from_reports(e.reports))
     except ValueError as e:
         logger.error(str(e))
         return _fail(str(e))

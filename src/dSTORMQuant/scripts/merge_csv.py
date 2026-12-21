@@ -24,10 +24,10 @@ def normalize_channel_name(channel_name: str) -> str:
     """Normalize a channel name by stripping trailing numeric suffixes.
 
     Args:
-        channel_name: Raw channel label (e.g. ``AST0063-2``).
+        channel_name: Raw channel label (e.g. 'AST0063-2').
 
     Returns:
-        Base channel name without a ``-N`` suffix (e.g. ``AST0063``).
+        Base channel name without a '-N' suffix (e.g. 'AST0063').
     """
     return re.sub(r"-\d+$", "", channel_name)
 
@@ -37,10 +37,10 @@ def extract_cell_line_from_folder(folder_name: str) -> str:
 
     Args:
         folder_name: Experiment folder stem, expected format
-            ``AHA_<number>_<cell_line>_<channel1>_<channel2>_...``.
+            'AHA_<number>_<cell_line>_<channel1>_<channel2>_...'.
 
     Returns:
-        Cell line string, or ``"Unknown"`` when the name has fewer than three parts.
+        Cell line string, or '"Unknown"' when the name has fewer than three parts.
     """
     parts = folder_name.split("_")
     if len(parts) >= 3:
@@ -52,11 +52,11 @@ def extract_channel_name_from_csv(filename: str, prefix: str) -> str | None:
     """Extract the channel suffix from a prefixed CSV filename.
 
     Args:
-        filename: Basename such as ``intra_RST0063.csv``.
-        prefix: Leading prefix including trailing underscore (e.g. ``intra_``).
+        filename: Basename such as 'intra_RST0063.csv'.
+        prefix: Leading prefix including trailing underscore (e.g. 'intra_').
 
     Returns:
-        Channel name without prefix or extension, or ``None`` if the pattern does not match.
+        Channel name without prefix or extension, or 'None' if the pattern does not match.
     """
     if filename.startswith(prefix) and filename.endswith(".csv"):
         return filename[len(prefix) : -4]
@@ -67,10 +67,10 @@ def extract_mean_distance_channel_name(filename: str) -> str | None:
     """Parse the channel name from an intra mean-distance CSV filename.
 
     Args:
-        filename: Basename matching ``mean_distance_radius_<r>_<channel>.csv``.
+        filename: Basename matching 'mean_distance_radius_<r>_<channel>.csv'.
 
     Returns:
-        Channel name, or ``None`` if the pattern does not match.
+        Channel name, or 'None' if the pattern does not match.
     """
     pattern = r"^mean_distance_radius_\d+\.\d+_(.+)\.csv$"
     match = re.match(pattern, filename)
@@ -81,10 +81,10 @@ def extract_mean_distance_inter_channels(filename: str) -> tuple[str, str] | Non
     """Parse source and target channels from an inter mean-distance CSV filename.
 
     Args:
-        filename: Basename matching ``mean_distance_radius_<r>_<src>_to_<dst>.csv``.
+        filename: Basename matching 'mean_distance_radius_<r>_<src>_to_<dst>.csv'.
 
     Returns:
-        ``(source_channel, target_channel)`` or ``None`` if the pattern does not match.
+        '(source_channel, target_channel)' or 'None' if the pattern does not match.
     """
     pattern = r"^mean_distance_radius_\d+\.\d+_(.+)_to_(.+)\.csv$"
     match = re.match(pattern, filename)
@@ -95,10 +95,10 @@ def extract_inter_channels_from_filename(filename: str) -> tuple[str, str] | Non
     """Parse source and target channels from an inter-channel CSV filename.
 
     Args:
-        filename: Basename matching ``inter_<src>_to_<dst>.csv`` or the cluster-prefixed variant.
+        filename: Basename matching 'inter_<src>_to_<dst>.csv' or the cluster-prefixed variant.
 
     Returns:
-        ``(source_channel, target_channel)`` or ``None`` if the pattern does not match.
+        '(source_channel, target_channel)' or 'None' if the pattern does not match.
     """
     pattern = r"^(?:cluster_)?inter_(.+)_to_(.+)\.csv$"
     match = re.match(pattern, filename)
@@ -230,14 +230,14 @@ def merge_single_channel_files(
     """Merge per-channel CSVs across experiments, grouped by cell line.
 
     Args:
-        csv_files: Paths to single-channel CSV files discovered under ``test_data``.
-        file_type: Merge category (``cluster_stats`` or ``intra``).
-        prefix: Filename prefix identifying the file type (e.g. ``cluster_stats_``).
+        csv_files: Paths to single-channel CSV files discovered under 'test_data'.
+        file_type: Merge category ('cluster_stats' or 'intra').
+        prefix: Filename prefix identifying the file type (e.g. 'cluster_stats_').
         merged_output_dir: Directory for merged output CSVs.
-        cluster_prefix: If ``True``, write filenames with a ``cluster_`` prefix.
+        cluster_prefix: If 'True', write filenames with a 'cluster_' prefix.
 
     Returns:
-        Summary dict mapping ``(cell_line, channel)`` keys to merge metadata.
+        Summary dict mapping '(cell_line, channel)' keys to merge metadata.
     """
     # Group files by (cell_line, normalized_channel_name) for file naming
     cell_line_channel_files = defaultdict(list)
@@ -864,10 +864,10 @@ def extract_channel_from_filename(filename):
     """Extract a channel token from a filename.
 
     Args:
-        filename: Basename or path containing ``RST``, ``AST``, or ``PST`` plus digits.
+        filename: Basename or path containing 'RST', 'AST', or 'PST' plus digits.
 
     Returns:
-        Uppercase channel label (e.g. ``RST0063``), or ``None`` if no match.
+        Uppercase channel label (e.g. 'RST0063'), or 'None' if no match.
     """
     match = re.search(r"(RST|AST|PST)(\d+)", filename, re.IGNORECASE)
     if match:
@@ -879,10 +879,10 @@ def extract_channels_from_inter_filename(filename):
     """Extract source and target channels from an inter-cluster filename.
 
     Args:
-        filename: Basename matching ``_<src>_to_<dst>.csv`` with RST/AST/PST tokens.
+        filename: Basename matching '_<src>_to_<dst>.csv' with RST/AST/PST tokens.
 
     Returns:
-        ``(source_channel, target_channel)`` tuple, or ``(None, None)`` if unmatched.
+        '(source_channel, target_channel)' tuple, or '(None, None)' if unmatched.
     """
     match = re.search(
         r"_(rst|ast|pst)(\d+)_to_(rst|ast|pst)(\d+)\.csv", filename, re.IGNORECASE
@@ -897,11 +897,11 @@ def extract_channels_from_inter_filename(filename):
 def merge_cluster_data(folder_path):
     """Join merged cluster statistics with intra- and inter-distance CSVs.
 
-    For each ``merged_cluster_stats_<cell_line>_<channel>.csv``, looks up matching
-    intra and inter files and adds distance columns aligned by ``source_folder``.
+    For each 'merged_cluster_stats_<cell_line>_<channel>.csv', looks up matching
+    intra and inter files and adds distance columns aligned by 'source_folder'.
 
     Args:
-        folder_path: Directory containing ``merged_cluster_*.csv`` files.
+        folder_path: Directory containing 'merged_cluster_*.csv' files.
 
     Returns:
         None. Writes augmented CSV files beside the input stats files.
@@ -1042,8 +1042,8 @@ def merge_cluster_data(folder_path):
 def main():
     """Merge pipeline CSV exports across experiments and print a summary.
 
-    Scans :data:`OUTPUT_BASE_DIR`, merges cluster stats, intra/inter kNN, and
-    mean-distance files, then runs :func:`merge_cluster_data` on merged outputs.
+    Scans 'OUTPUT_BASE_DIR', merges cluster stats, intra/inter kNN, and
+    mean-distance files, then runs 'merge_cluster_data' on merged outputs.
 
     Returns:
         None

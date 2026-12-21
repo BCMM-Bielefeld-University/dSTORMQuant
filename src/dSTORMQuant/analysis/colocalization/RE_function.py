@@ -20,12 +20,13 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 #
-# Relative enrichment (RE) core functions — Ejdrup et al., Nat Commun 2022
-# (doi:10.1038/s41467-022-32064-y). Integrated into dSTORMQuant with pipeline
-# I/O and dual-channel orchestration in relative_enrichment_colocalization.py.
-# Core estimators in this file are upstream logic; see ATTRIBUTION.md.
+# Source: RE_function.py of https://github.com/Ejdrup/relative-enrichment (commit 4f6def8, 2022-07-29)
+# by Aske Lykke Ejdrup, method: Ejdrup et al., Nat Commun 2022 (doi:10.1038/s41467-022-32064-y).
+# dSTORMQuant modifications: functions renamed (RE -> relative_enrichment, bin_RE -> bin_relative_enrichment, bin_RE_area -> bin_relative_enrichment_area),
+# docstrings rewritten, deprecated 'n_jobs=-1' removed from cKDTree.query. Numerical logic unchanged.
+# Argument order follows original code: first argument = reference species (tessellated), second = primary species (counted).
 
-"""Relative enrichment helpers from Ejdrup et al. (MIT); see module comment block."""
+"""Relative enrichment helpers from Ejdrup et al. (MIT)"""
 
 from itertools import compress
 
@@ -36,12 +37,12 @@ from shapely.geometry import Polygon
 
 
 def in_hull(hull, p):
-    """Count how many points in ``p`` lie inside a Delaunay hull.
+    """Count how many points in 'p' lie inside a Delaunay hull.
 
     Args:
-        hull: :class:`scipy.spatial.Delaunay` instance or ``(M, K)`` array of hull
+        hull: 'scipy.spatial.Delaunay' instance or '(M, K)' array of hull
             vertices (triangulation is computed when an array is passed).
-        p: ``(N, K)`` array of query point coordinates.
+        p: '(N, K)' array of query point coordinates.
 
     Returns:
         Number of query points inside the hull (simplex index >= 0).
@@ -59,10 +60,10 @@ def get_neighbours_list(voronoi):
     """Build a per-point list of first-order Voronoi neighbors.
 
     Args:
-        voronoi: :class:`scipy.spatial.Voronoi` tessellation.
+        voronoi: 'scipy.spatial.Voronoi' tessellation.
 
     Returns:
-        List of length ``len(voronoi.points)``; each entry lists indices of
+        List of length 'len(voronoi.points)'; each entry lists indices of
         points sharing a Voronoi ridge with that site.
     """
     neighbours_list = [[] for point_index in range(len(voronoi.points))]
@@ -80,17 +81,17 @@ def relative_enrichment(ch1_points, ch2_points, verbose=False):
     """Compute 2D relative enrichment per finite reference Voronoi region.
 
     Args:
-        ch1_points: Reference species coordinates, shape ``(N, 2)``.
-        ch2_points: Primary species coordinates, shape ``(M, 2)``.
-        verbose: If ``True``, print progress messages.
+        ch1_points: Reference species coordinates, shape '(N, 2)'.
+        ch2_points: Primary species coordinates, shape '(M, 2)'.
+        verbose: If 'True', print progress messages.
 
     Returns:
         Tuple of:
 
-        - ``n_points_ch2_in_region``: Primary localizations per reference region.
-        - ``sorted_region_area``: Area of each finite reference region.
-        - ``first_order_mean_distance``: Mean distance to first-order neighbors.
-        - ``bool_index``: Mask of reference sites with finite Voronoi cells.
+        - 'n_points_ch2_in_region': Primary localizations per reference region.
+        - 'sorted_region_area': Area of each finite reference region.
+        - 'first_order_mean_distance': Mean distance to first-order neighbors.
+        - 'bool_index': Mask of reference sites with finite Voronoi cells.
     """
 
     # Compute the voronoi tessellation for each channel
@@ -117,7 +118,8 @@ def relative_enrichment(ch1_points, ch2_points, verbose=False):
             sorted_points_ch1, k=len(ch2_vor.points)
         )  # query closest neighbor
         n_points_ch2_in_region = [
-            np.count_nonzero(i.contains_points(ch2_vor.points[idx_ch2[j, :], :]))
+            np.count_nonzero(i.contains_points(
+                ch2_vor.points[idx_ch2[j, :], :]))
             for j, i in enumerate(sorted_region_path)
         ]
     else:
@@ -125,12 +127,12 @@ def relative_enrichment(ch1_points, ch2_points, verbose=False):
             sorted_points_ch1, k=1000
         )  # query closest neighbor
         n_points_ch2_in_region = [
-            np.count_nonzero(i.contains_points(ch2_vor.points[idx_ch2[j, :], :]))
+            np.count_nonzero(i.contains_points(
+                ch2_vor.points[idx_ch2[j, :], :]))
             for j, i in enumerate(sorted_region_path)
         ]
 
     # Construct dictionary of points in adjacent regions for each point
-    # print("Constructing dictionary of adjacent regions.")
 
     # Compute first order mean distance
     neighbours_list = get_neighbours_list(ch1_vor)
@@ -156,17 +158,17 @@ def RE3D(ch1_points, ch2_points, verbose=False):
     """Compute 3D relative enrichment per finite reference Voronoi region.
 
     Args:
-        ch1_points: Reference species coordinates, shape ``(N, 3)``.
-        ch2_points: Primary species coordinates, shape ``(M, 3)``.
-        verbose: If ``True``, print progress messages.
+        ch1_points: Reference species coordinates, shape '(N, 3)'.
+        ch2_points: Primary species coordinates, shape '(M, 3)'.
+        verbose: If 'True', print progress messages.
 
     Returns:
         Tuple of:
 
-        - ``n_points_ch2_in_region``: Primary localizations per reference region.
-        - ``sorted_region_volume``: Convex-hull volume of each finite region.
-        - ``first_order_mean_distance``: Mean distance to first-order neighbors.
-        - ``bool_index``: Mask of reference sites with finite Voronoi cells.
+        - 'n_points_ch2_in_region': Primary localizations per reference region.
+        - 'sorted_region_volume': Convex-hull volume of each finite region.
+        - 'first_order_mean_distance': Mean distance to first-order neighbors.
+        - 'bool_index': Mask of reference sites with finite Voronoi cells.
     """
 
     # Compute the voronoi tessellation for each channel
@@ -238,18 +240,18 @@ def bin_relative_enrichment(
     """Bin relative-enrichment results by log10 mean first-neighbor distance.
 
     Args:
-        n_points: Primary counts per region from :func:`relative_enrichment` or
-            :func:`RE3D`.
+        n_points: Primary counts per region from 'relative_enrichment' or
+            'RE3D'.
         areas_ch1: Region areas (2D) or volumes (3D) from the same functions.
         first_ord_dist: First-order mean neighbor distances per region.
         max_dist: Upper log10 bin edge for neighbor-distance binning.
         step_size: Log10 bin width.
-        total_volume: Normalization volume; ``"None"`` estimates from regions below
-            ``size_threshold`` percentile of area/volume.
-        size_threshold: Percentile cutoff when ``total_volume`` is ``"None"``.
+        total_volume: Normalization volume; '"None"' estimates from regions below
+            'size_threshold' percentile of area/volume.
+        size_threshold: Percentile cutoff when 'total_volume' is '"None"'.
 
     Returns:
-        Tuple ``(RE_values, no_regions, no_loc_per_region, area_per_bins)`` — binned
+        Tuple '(RE_values, no_regions, no_loc_per_region, area_per_bins)' — binned
         enrichment ratios and per-bin region counts, localization counts, and areas.
     """
 
@@ -294,18 +296,18 @@ def bin_relative_enrichment_area(
     """Bin relative-enrichment results by log10 reference region area or volume.
 
     Args:
-        n_points: Primary counts per region from :func:`relative_enrichment` or
-            :func:`RE3D`.
+        n_points: Primary counts per region from 'relative_enrichment' or
+            'RE3D'.
         areas_ch1: Region areas (2D) or volumes (3D) from the same functions.
         first_ord_dist: First-order mean neighbor distances per region.
         max_dist: Upper log10 bin edge for area/volume binning.
         step_size: Log10 bin width.
-        total_volume: Normalization volume; ``"None"`` estimates from regions below
-            ``size_threshold`` percentile of area/volume.
-        size_threshold: Percentile cutoff when ``total_volume`` is ``"None"``.
+        total_volume: Normalization volume; '"None"' estimates from regions below
+            'size_threshold' percentile of area/volume.
+        size_threshold: Percentile cutoff when 'total_volume' is '"None"'.
 
     Returns:
-        Tuple ``(RE_values, no_regions, no_loc_per_region, area_per_bins)`` — binned
+        Tuple '(RE_values, no_regions, no_loc_per_region, area_per_bins)' — binned
         enrichment ratios and per-bin region counts, localization counts, and areas.
     """
     if total_volume == "None":

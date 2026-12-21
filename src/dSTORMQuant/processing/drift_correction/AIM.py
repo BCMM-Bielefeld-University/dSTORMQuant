@@ -1,35 +1,44 @@
 """
-AIM drift correction — adapted from Picasso `picasso.aim`.
+AIM drift correction — adapted from Picasso 'picasso.aim'.
 
 Algorithm
-    Adaptive Intersection Maximization (AIM): Ma et al., Science Advances, 2024.
-    Reference MATLAB: https://github.com/YangLiuLab/AIM
-Upstream
-    Picasso (Schnitzbauer et al., 2017), Jungmann Lab, MPI of Biochemistry.
-    Original authors of this AIM module: Hongqiang Ma, Maomao Chen, Phuong Nguyen,
-    Yang Liu, Rafal Kowalewski, 2024.
-Copyright
-    Copyright (c) 2016-2024 Jungmann Lab, MPI of Biochemistry.
-    See repository THRID-PARTY LICENSE.txt / Picasso notices.
+    Adaptive Intersection Maximization (AIM): Ma, H., Chen, M., Nguyen, P. &
+    Liu, Y. Sci. Adv. 10, eadm7765 (2024), doi:10.1126/sciadv.adm7765.
+Code bases
+    1. MATLAB AIM by H. Ma, M. Chen, P. Nguyen and Y. Liu (AIM/AIM.m,
+       IntersectionMax.m), Zenodo record 11206225
+       (https://zenodo.org/records/11206225; https://github.com/YangLiuLab/AIM),
+       Apache License 2.0 — see LICENSES/AIM-LICENSE.txt.
+    2. Picasso 'picasso.aim' (https://github.com/jungmannlab/picasso), a Python
+       translation of (1) by H. Ma, M. Chen, P. Nguyen, Y. Liu and R. Kowalewski;
+       Copyright (c) 2016-2026 Jungmann Lab, MPI of Biochemistry (MIT). As a
+       derivative of (1) it is also covered by the Apache-2.0 notice above.
+    intersect1d, count_intersections, run_intersections, point_intersect_2d
+    and get_fft_peak follow Picasso 0.7.0-0.8.0; the round-2 self-exclusion
+    (exclude_self, including its error message) follows Picasso 0.11.2.
 
-dSTORMQuant adaptations (Suraj Karki, Bielefeld University)
+AIM options (drift_correction.aim_options) and their origin
+    fft_peak_scale
+        "intersect_d" (default): MATLAB AIM and Picasso >= 0.11.2 (adjacent
+            correlation bins are one intersect_d apart).
+        "search_diameter": Picasso 0.7.0-0.11.1,
+            get_fft_peak(roi_cc, 2 * roi_r).
+    exclude_self_round2
+        false (default): MATLAB AIM and Picasso <= 0.11.1.
+        true: Picasso >= 0.11.2.
+    drift_reference
+        "frame0" (default): MATLAB AIM.m (Drift_x - Drift_x(1)).
+        "mean": Picasso >= 0.7.0.
+    None of these options is new; dSTORMQuant only makes them selectable.
+    The defaults reproduce the MATLAB AIM of Ma et al. (2024).
+
+dSTORMQuant additions (Suraj Karki, Bielefeld University)
+    - Selectable aim_options listed above
     - CSV/HDF5 I/O and logging for this pipeline's localization schema
     - Optional localization sanity filters before AIM
-    - Optional segment drift validation/replacement (see validate_and_replace_drift)
-    - Configurable AIM options via drift_correction.aim_options:
-        fft_peak_scale, exclude_self_round2, drift_reference
-      Defaults retain the current dSTORMQuant behaviour
-      (search_diameter / exclude_self off / frame0).
-      Upstream Picasso AIM counterparts:
-      intersect_d / exclude_self on / mean.
+    - Optional segment drift validation/replacement (validate_and_replace_drift)
     Dual-channel registration (independent undrift + cumulative Ch1→Ch2 drift
     transfer) lives in core/pipeline.py, not in the AIM core loop.
-
-Effect on results
-    Default aim_options are not bit-identical to upstream Picasso AIM.
-    Selecting the Picasso AIM counterparts above aligns those numerical
-    choices. Segment validation and dual-channel transfer remain
-    pipeline-specific.
 
 Full change log: ATTRIBUTION.md.
 """
@@ -67,8 +76,8 @@ def validate_and_replace_drift(
     of previous N valid segments based on relative displacements.
 
     dSTORMQuant addition (not in upstream Picasso AIM): optional post-AIM
-    QC when ``drift_correction.drift_validation.use`` is true. Can change the
-    drift trace vs unmodified Picasso. See ``ATTRIBUTION.md``.
+    QC when 'drift_correction.drift_validation.use' is true. Can change the
+    drift trace vs unmodified Picasso. See 'ATTRIBUTION.md'.
 
     Parameters
     ----------
@@ -389,8 +398,8 @@ def get_fft_peak(roi_cc, roi_size):
 def estimate_fft_peak(roi_cc, *, fft_peak_scale, intersect_d, roi_r):
     """Map AIM correlation-peak bins to camera pixels.
 
-    ``search_diameter`` (dSTORMQuant default): scale by ``(2 * roi_r) / box``.
-    ``intersect_d``: scale by ``intersect_d`` per bin.
+    'search_diameter' (Picasso 0.7.0-0.11.1): scale by '(2 * roi_r) / box'.
+    'intersect_d' (MATLAB AIM, Picasso >= 0.11.2): scale by 'intersect_d' per bin.
     """
     fft_values = _np.fft.fft2(roi_cc.T)
     ang_x = _np.angle(fft_values[0, 1])
@@ -429,7 +438,7 @@ def intersection_max(
     roi_r,
     width,
     aim_round=1,
-    fft_peak_scale="search_diameter",
+    fft_peak_scale="intersect_d",
     exclude_self=False,
 ):
     """Maximize intersection (undrift) for 2D localizations.
@@ -521,7 +530,7 @@ def intersection_max(
     l0 = _np.int32(x0_units + y0_units * width_units)  # 1d list
     l0_coords, l0_counts = _np.unique(l0, return_counts=True)
 
-    # Per-localization reference encoding for Picasso-like exclude_self
+    # Per-localization reference encoding for exclude_self (Picasso 0.11.2)
     l0_by_point = None
     if exclude_self:
         l_target = _np.int32(
@@ -565,7 +574,7 @@ def intersection_max(
         x1 = x1 + rel_drift_x
         y1 = y1 + rel_drift_y
 
-        # Picasso-like: leave this segment out of the reference counts
+        # Picasso 0.11.2: leave this segment out of the reference counts
         own_pos = None
         own_counts = None
         if exclude_self:
@@ -667,9 +676,9 @@ def intersection_max(
 def _apply_drift_reference(drift_x, drift_y, x_pdc, y_pdc, drift_reference):
     """Anchor the combined drift curve and keep coordinates consistent.
 
-    ``frame0`` (dSTORMQuant default): subtract drift at the first frame from
+    'frame0' (MATLAB AIM.m): subtract drift at the first frame from
     the drift arrays.
-    ``mean`` (Picasso AIM): mean-centre the drift and add the same offset back
+    'mean' (Picasso >= 0.7.0): mean-centre the drift and add the same offset back
     to the undrifted coordinates.
     """
     if drift_reference == "frame0":
@@ -718,9 +727,9 @@ def aim(
         - enable: bool
         - max_segment_drift_nm: float
     aim_options : dict, optional
-        Optional AIM options: ``fft_peak_scale``, ``exclude_self_round2``,
-        ``drift_reference``. Defaults retain the current dSTORMQuant
-        behaviour; Picasso AIM counterparts are available.
+        Optional AIM options: 'fft_peak_scale', 'exclude_self_round2',
+        'drift_reference'. Origins of each value are listed in the module
+        docstring.
     progress : picasso.lib.ProgressDialog (default=None)
         Progress dialog. If None, progress is displayed with into the
         console.
@@ -738,7 +747,7 @@ def aim(
     """
 
     aim_options = aim_options or {}
-    fft_peak_scale = aim_options.get("fft_peak_scale", "search_diameter")
+    fft_peak_scale = aim_options.get("fft_peak_scale", "intersect_d")
     exclude_self_round2 = bool(aim_options.get("exclude_self_round2", False))
     drift_reference = aim_options.get("drift_reference", "frame0")
 
@@ -909,7 +918,7 @@ def aim(
 
             # Re-apply drift to localizations from rebuilt segment curve.
             # frame0: keep historical dSTORMQuant behaviour (no second anchor).
-            # mean: re-apply Picasso AIM mean-centring after the rebuild.
+            # mean: re-apply Picasso mean-centring after the rebuild.
             x_pdc = locs.x - drift_x[frame - 1]
             y_pdc = locs.y - drift_y[frame - 1]
             if drift_reference == "mean":
@@ -972,7 +981,7 @@ def save_info(path, info):
     """Write localization metadata records to a YAML sidecar file.
 
     Args:
-        path: Base path; ``.yaml`` is appended when missing from the extension.
+        path: Base path; '.yaml' is appended when missing from the extension.
         info: Iterable of metadata dicts dumped with PyYAML.
     """
     with open(path, "w") as file:
@@ -983,7 +992,7 @@ def load_info(path):
     """Load localization metadata from the YAML sidecar next to an HDF5 file.
 
     Args:
-        path: Path to the ``.hdf5`` or base path; ``.yaml`` is resolved alongside it.
+        path: Path to the '.hdf5' or base path; '.yaml' is resolved alongside it.
 
     Returns:
         List of metadata dicts, or an empty list if the YAML file is missing.
@@ -1007,7 +1016,7 @@ def load_locs(path, _qt_parent=None):
 
     Returns:
         Tuple of a numpy record array of localizations and the metadata list from
-        :func:`load_info`.
+        'load_info'.
     """
     with h5py.File(path, "r") as locs_file:
         locs = locs_file["locs"][...]
@@ -1022,11 +1031,11 @@ def save_locs(path, locs, info, sanity_config=None):
     """Apply sanity filters and persist localizations to HDF5 plus YAML metadata.
 
     Args:
-        path: Output ``.hdf5`` path (YAML written alongside with the same stem).
+        path: Output '.hdf5' path (YAML written alongside with the same stem).
         locs: Localization record array.
-        info: Metadata records passed to :func:`save_info`.
-        sanity_config: Optional dict with keys ``remove_invalid_values``,
-            ``filter_boundary``, and ``filter_parameters`` for :func:`ensure_sanity`.
+        info: Metadata records passed to 'save_info'.
+        sanity_config: Optional dict with keys 'remove_invalid_values',
+            'filter_boundary', and 'filter_parameters' for 'ensure_sanity'.
 
     Returns:
         None
@@ -1168,8 +1177,11 @@ def ensure_sanity(
                 # Create DataFrame with all fields from locs plus removal reason
                 removed_df = pd.DataFrame(removed_locs_combined)
                 removed_df["removal_reason"] = removal_reasons
+                removed_df.to_csv(removed_locs_path, index=False)
+                logger.info(f"Saved removed localizations: {removed_locs_path}")
             except Exception as e:
                 logger.error(f"❌ Failed to save removed localizations: {e}")
+                raise
     else:
         logger.info(f"✅ All {initial_count} localizations passed sanity checks")
 
@@ -1182,7 +1194,7 @@ def _csv_numeric_column(
     *,
     default: float,
 ) -> pd.Series:
-    """Use the first present column among ``column_names``; coerce numeric; NaN -> ``default``."""
+    """Use the first present column among 'column_names'; coerce numeric; NaN -> 'default'."""
     for name in column_names:
         if name in data.columns:
             s = pd.to_numeric(data[name], errors="coerce")
@@ -1194,15 +1206,15 @@ def csv2hdf(path, pixelsize, sanity_config=None, passthrough_columns=None):
     """Convert a localization CSV to HDF5 for AIM drift correction.
 
     dSTORMQuant I/O adapter around the Picasso AIM HDF5 layout (see
-    `ATTRIBUTION.md`). Maps documented CSV quality headers onto internal
+    'ATTRIBUTION.md'). Maps documented CSV quality headers onto internal
     field names when present.
 
     Args:
-        path: Input CSV path; output is ``<stem>_locs.hdf5`` beside the input.
+        path: Input CSV path; output is '<stem>_locs.hdf5' beside the input.
         pixelsize: Pixel size in nanometers used to convert coordinates to pixels.
-        sanity_config: Optional sanity-check settings forwarded to :func:`save_locs`.
+        sanity_config: Optional sanity-check settings forwarded to 'save_locs'.
         passthrough_columns: Optional extra CSV columns to keep as float32 fields
-            without unit conversion (e.g. ``LP_calculated``).
+            without unit conversion (e.g. 'LP_calculated').
 
     Returns:
         Path to the written HDF5 file.
@@ -1264,7 +1276,7 @@ def csv2hdf(path, pixelsize, sanity_config=None, passthrough_columns=None):
             arrays.append(bg)
             dtype.append(("bg", "f4"))
 
-        # p-value (NimOS uses ``p-value``; ``pvalue`` also accepted)
+        # p-value (NimOS uses 'p-value'; 'pvalue' also accepted)
         if any(name in data.columns for name in ("p-value", "pvalue")):
             p_value = _csv_numeric_column(
                 data, ("p-value", "pvalue"), default=_np.nan
@@ -1325,7 +1337,7 @@ def hdf2csv(path, new_info):
 
     Args:
         path: HDF5 localization file produced by the AIM pipeline.
-        new_info: Image metadata dict containing ``PixelSize`` for nm conversion.
+        new_info: Image metadata dict containing 'PixelSize' for nm conversion.
 
     Returns:
         Path to the written CSV file.

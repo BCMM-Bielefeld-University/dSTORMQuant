@@ -286,6 +286,30 @@ def filter_by_channel(
     return filtered_df
 
 
+SUMMARY_TABLE_FILES: tuple[str, ...] = (
+    "processing_summary_stats.csv",
+    "nn_summary_stats.csv",
+    "clustering_summary_stats.csv",
+    "coloc_summary_stats.csv",
+)
+
+
+def reset_summary_tables(output_dir: Path) -> None:
+    """Delete summary tables left in 'output_dir' by a previous run."""
+    for name in SUMMARY_TABLE_FILES:
+        path = os.path.join(output_dir, name)
+        if os.path.exists(path):
+            os.remove(path)
+            logger.info(f"Removed summary table from previous run: {path}")
+
+
+def _append_summary_rows(df: pd.DataFrame, csv_path: str) -> None:
+    """Append rows to a summary CSV, aligning columns with existing rows."""
+    if os.path.exists(csv_path):
+        df = pd.concat([pd.read_csv(csv_path), df], ignore_index=True)
+    save_df_to_csv(df, csv_path, index=False)
+
+
 def append_processing_summary_stats(
     file_name: str, processing_summary: dict[str, Any], output_dir: Path
 ) -> None:
@@ -294,7 +318,7 @@ def append_processing_summary_stats(
     Args:
         file_name: Input localization filename being summarized.
         processing_summary: Map of step name -> dataframe(s) with row counts/metrics.
-        output_dir: Directory containing ``processing_summary_stats.csv``.
+        output_dir: Directory containing 'processing_summary_stats.csv'.
 
     Returns:
         None
@@ -323,12 +347,7 @@ def append_processing_summary_stats(
         tail = [c for c in processing_df.columns if c not in leading]
         processing_df = processing_df[leading + tail]
 
-        # Append to existing file or create new one
-        csv_path = os.path.join(output_dir, "processing_summary_stats.csv")
-        if os.path.exists(csv_path):
-            save_df_to_csv(processing_df, csv_path, index=False, mode="a", header=False)
-        else:
-            save_df_to_csv(processing_df, csv_path, index=False)
+        _append_summary_rows(processing_df, os.path.join(output_dir, "processing_summary_stats.csv"))
         logger.info(f"Appended processing summary for {file_name}")
 
 
@@ -340,7 +359,7 @@ def append_nn_summary_stats(
     Args:
         file_name: Input localization filename being summarized.
         nn_summary_data: Nested dict of summary type -> metric -> stats dataframe.
-        output_dir: Directory containing ``nn_summary_stats.csv``.
+        output_dir: Directory containing 'nn_summary_stats.csv'.
 
     Returns:
         None
@@ -365,12 +384,7 @@ def append_nn_summary_stats(
         tail = [c for c in nn_df.columns if c not in leading]
         nn_df = nn_df[leading + tail]
 
-        # Append to existing file or create new one
-        csv_path = os.path.join(output_dir, "nn_summary_stats.csv")
-        if os.path.exists(csv_path):
-            save_df_to_csv(nn_df, csv_path, index=False, mode="a", header=False)
-        else:
-            save_df_to_csv(nn_df, csv_path, index=False)
+        _append_summary_rows(nn_df, os.path.join(output_dir, "nn_summary_stats.csv"))
         logger.info(f"Appended NN summary for {file_name}")
 
 
@@ -382,7 +396,7 @@ def append_clustering_summary_stats(
     Args:
         file_name: Input localization filename being summarized.
         clustering_summary_results: List of per-channel cluster stats dataframes.
-        output_dir: Directory containing ``clustering_summary_stats.csv``.
+        output_dir: Directory containing 'clustering_summary_stats.csv'.
 
     Returns:
         None
@@ -403,12 +417,7 @@ def append_clustering_summary_stats(
         tail = [c for c in clustering_df.columns if c not in leading]
         clustering_df = clustering_df[leading + tail]
 
-        # Append to existing file or create new one
-        csv_path = os.path.join(output_dir, "clustering_summary_stats.csv")
-        if os.path.exists(csv_path):
-            save_df_to_csv(clustering_df, csv_path, index=False, mode="a", header=False)
-        else:
-            save_df_to_csv(clustering_df, csv_path, index=False)
+        _append_summary_rows(clustering_df, os.path.join(output_dir, "clustering_summary_stats.csv"))
         logger.info(f"Appended clustering summary for {file_name}")
 
 
@@ -420,7 +429,7 @@ def append_coloc_summary_stats(
     Args:
         file_name: Input localization filename being summarized.
         coloc_summary_data: Map of summary type -> stats dataframe.
-        output_dir: Directory containing ``coloc_summary_stats.csv``.
+        output_dir: Directory containing 'coloc_summary_stats.csv'.
 
     Returns:
         None
@@ -443,12 +452,7 @@ def append_coloc_summary_stats(
         tail = [c for c in coloc_df.columns if c not in leading]
         coloc_df = coloc_df[leading + tail]
 
-        # Append to existing file or create new one
-        csv_path = os.path.join(output_dir, "coloc_summary_stats.csv")
-        if os.path.exists(csv_path):
-            save_df_to_csv(coloc_df, csv_path, index=False, mode="a", header=False)
-        else:
-            save_df_to_csv(coloc_df, csv_path, index=False)
+        _append_summary_rows(coloc_df, os.path.join(output_dir, "coloc_summary_stats.csv"))
         logger.info(f"Appended co-localization summary for {file_name}")
 
 
@@ -483,7 +487,7 @@ def normalize_metadata_header(name: str) -> str:
         name: Raw Excel column header.
 
     Returns:
-        Lowercase string with collapsed whitespace (matches :func:`load_metadata`).
+        Lowercase string with collapsed whitespace (matches 'load_metadata').
     """
     import re
 
@@ -494,7 +498,7 @@ def extract_channel_labels_from_stem(stem: str) -> tuple[str, str]:
     """
     Derive two channel label strings from the file stem (no extension).
 
-    Supports short names (e.g. ``Test_PEX14_TOMM20`` → ``PEX14``, ``TOMM20``) and the
+    Supports short names (e.g. 'Test_PEX14_TOMM20' → 'PEX14', 'TOMM20') and the
     legacy long form with at least five underscore-separated segments (uses the
     4th and 5th segments as labels).
     """
@@ -517,7 +521,7 @@ def extract_channels_from_filename(filename: str) -> tuple[str, str]:
         filename: Input path or basename (extension is stripped).
 
     Returns:
-        Two channel label strings; see :func:`extract_channel_labels_from_stem`.
+        Two channel label strings; see 'extract_channel_labels_from_stem'.
     """
     stem = os.path.splitext(filename)[0]
     return extract_channel_labels_from_stem(stem)
@@ -534,7 +538,7 @@ def metadata_cell(
         column_header_from_yaml: Excel header string as written in config YAML.
 
     Returns:
-        Cell value, or ``None`` if the column is missing or blank.
+        Cell value, or 'None' if the column is missing or blank.
     """
     import pandas as pd
 
@@ -555,7 +559,7 @@ def is_dual_channel_metadata_row(
     """
     True when the metadata row defines a usable second channel (index + last frame).
 
-    The legacy ``second_channel`` text column is no longer required; absence of a
+    The legacy 'second_channel' text column is no longer required; absence of a
     second acquisition is inferred from blank second-channel index / last frame.
     """
     import pandas as pd
@@ -591,7 +595,7 @@ def resolve_channel_labels(
         optional_metadata_columns: Config map of optional label column headers.
 
     Returns:
-        Tuple ``(channel1_label, channel2_label)``.
+        Tuple '(channel1_label, channel2_label)'.
     """
     d1, d2 = "Channel1", "Channel2"
     omc = optional_metadata_columns or {}

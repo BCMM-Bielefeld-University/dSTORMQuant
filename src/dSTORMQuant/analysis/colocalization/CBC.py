@@ -1,9 +1,12 @@
-"""Coordinate-based colocalization (CBC) via the `locan` library.
+"""Coordinate-based colocalization (CBC) via the 'locan' library.
 
-Algorithm: Malkusch et al., 2012. Implementation: locan
-`CoordinateBasedColocalization` (Doose / LOCAN, 2022). This module is a thin
-wrapper (column rename, bidirectional orchestration, plot packaging) — it does
-**not** reimplement CBC. See `ATTRIBUTION.md`.
+Method: Malkusch, S. et al. Histochem. Cell Biol. 137, 1-10 (2012),
+doi:10.1007/s00418-011-0880-5.
+
+Implementation: locan 'CoordinateBasedColocalization' (Doose, S. LOCAN,
+https://github.com/super-resolution/Locan, BSD-3-Clause. This module does not reimplement CBC.
+dSTORMQuant adds channel separation, computation in both directions, plots and
+summary statistics.
 """
 
 from typing import Any
@@ -26,15 +29,15 @@ def compute_coordinate_based_colocalization(
     """Compute coordinate-based colocalization (CBC) for both channel directions.
 
     Args:
-        localizations_df: Localization table with ``x``, ``y``, and ``channelIndex``.
-        channels_to_analyze: Channel keys to include (e.g. ``["Ch1", "Ch2"]``).
-        channels: Mapping channel key -> ``(color, label, channel_index)``.
+        localizations_df: Localization table with 'x', 'y', and 'channelIndex'.
+        channels_to_analyze: Channel keys to include (e.g. '["Ch1", "Ch2"]').
+        channels: Mapping channel key -> '(color, label, channel_index)'.
         radius: CBC search radius in nanometers.
         n_steps: Number of distance steps for the CBC computation.
 
     Returns:
-        Dict keyed by direction label (e.g. ``"PEX14→TOMM20"``) with keys
-        ``coordinates``, ``cbc_values``, and ``color`` for plotting. Empty if a
+        Dict keyed by direction label (e.g. '"PEX14→TOMM20"') with keys
+        'coordinates', 'cbc_values', and 'color' for plotting. Empty if a
         channel has no localizations.
     """
     # Wrapper only: locan expects position_x / position_y

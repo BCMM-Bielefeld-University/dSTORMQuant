@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Run Picasso AIM settings through dSTORMQuant ``apply_aim_drift``.
+"""Run Picasso AIM settings through dSTORMQuant 'apply_aim_drift'.
 
 Uses the adapted AIM in this repository with Picasso AIM counterparts:
 
-- ``fft_peak_scale: intersect_d``
-- ``exclude_self_round2: true``
-- ``drift_reference: mean``
+- 'fft_peak_scale: intersect_d'
+- 'exclude_self_round2: true'
+- 'drift_reference: mean'
 """
 
 from __future__ import annotations

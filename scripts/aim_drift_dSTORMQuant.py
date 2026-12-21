@@ -55,7 +55,7 @@ DRIFT_VALIDATION = {
     "n_previous_segments": 10,
 }
 AIM_OPTIONS = {
-    "fft_peak_scale": "search_diameter",
+    "fft_peak_scale": "intersect_d",
     "exclude_self_round2": False,
     "drift_reference": "frame0",
 }

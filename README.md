@@ -43,7 +43,7 @@ dSTORMQuant is a comprehensive, modular Python tool for processing, filtering, d
 - Python 3.10+
 - C++ compiler (for FINDER algorithm compilation)
 - `pip` (Python package manager)
-- **Demo data:** [https://github.com/BCMM-Bielefeld-University/dSTORMQuant/releases/download/v0.0.1/examples.zip](https://github.com/BCMM-Bielefeld-University/dSTORMQuant/releases/download/v0.0.1/examples.zip)
+- **Demo data:** [https://github.com/BCMM-Bielefeld-University/dSTORMQuant/releases/download/v0.0.2/examples.zip](https://github.com/BCMM-Bielefeld-University/dSTORMQuant/releases/download/v0.0.2/examples.zip)
 
 ### Setup Steps
 
@@ -230,7 +230,7 @@ Download `examples.zip` and place the contents in `data/input/` and `data/metada
 
 **Download URL:**
 
-[https://github.com/BCMM-Bielefeld-University/dSTORMQuant/releases/download/v0.0.1/examples.zip](https://github.com/BCMM-Bielefeld-University/dSTORMQuant/releases/download/v0.0.1/examples.zip)
+[https://github.com/BCMM-Bielefeld-University/dSTORMQuant/releases/download/v0.0.2/examples.zip](https://github.com/BCMM-Bielefeld-University/dSTORMQuant/releases/download/v0.0.2/examples.zip)
 
 
 | File                                                               | Put in           | Description                                                                                                                                                       |

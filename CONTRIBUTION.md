@@ -154,7 +154,7 @@ uv run pytest
 ### Demo data for manual testing
 
 Do not commit input files or pipeline outputs. Download
-[examples.zip](https://github.com/BCMM-Bielefeld-University/dSTORMQuant/releases/download/v0.0.1/examples.zip)
+[examples.zip](https://github.com/BCMM-Bielefeld-University/dSTORMQuant/releases/download/v0.0.2/examples.zip)
 and place files in `data/input/` and `data/metadata/` as described in
 [README §3 Demo](README.md#3-demo).
 

@@ -10,7 +10,7 @@ packages = ["src/dSTORMQuant"]
 
 [project]
 name = "dSTORMQuant"
-version = "0.0.1"
+version = "0.0.2"
 description = "dSTORMQuant - Super-Resolution Microscopy (SMLM) Analysis Tool - Universität Bielefeld"
 readme = "README.md"
 requires-python = ">=3.10"

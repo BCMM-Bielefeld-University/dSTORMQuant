@@ -366,7 +366,7 @@ class DriftCorrectionConfig(StrictModel):
     """Drift correction parameters."""
 
     pixel_size: int = Field(..., gt=0, description="Pixel size in nm")
-    segmentation: int = Field(..., gt=0, description="Number of segments")
+    segmentation: int = Field(..., gt=0, description="Segment length in frames")
     intersect_d_nm: float = Field(
         ..., gt=0, description="Intersection distance in nanometers"
     )

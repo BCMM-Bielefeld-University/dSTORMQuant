@@ -400,7 +400,7 @@ All pipeline options are set in `config/config.yaml`. Here is a summary of the m
 ### **drift_correction**
 
 - `pixel_size`: Pixel size in nanometers (e.g., `117`). Used for converting between pixels and nanometers during drift correction (also used by **lp_calculation** when enabled).
-- `segmentation`: Number of segments for drift correction (e.g., `100`). The data is divided into this many segments for drift estimation.
+- `segmentation`: Segment length in frames for drift correction (e.g., `100`). The data is divided into consecutive segments of this many frames for drift estimation.
 - `intersect_d_nm`: Intersection distance in nm for drift overlap calculation.
 - `roi_r_nm`: ROI radius in nm for drift estimation.
 - **aim_options**: Implementation choices that differ between the AIM code bases. The defaults reproduce the MATLAB AIM of Ma et al. (2024). See [ATTRIBUTION.md](ATTRIBUTION.md).

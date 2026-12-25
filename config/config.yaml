@@ -84,7 +84,7 @@ filtering:
 # -----------------------------
 drift_correction:
   pixel_size: 117              # Pixel size in nm
-  segmentation: 100            # Default number of segments
+  segmentation: 100            # Segment length in frames
   intersect_d_nm: 20           # Intersection distance in nanometers
   roi_r_nm: 60                 # ROI radius in nanometers
 
